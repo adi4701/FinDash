@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
+import { BrandMark } from '../components/layout/Sidebar';
 
 export default function Login() {
   const [email, setEmail] = useState('admin@findash.local');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [checkingSetup, setCheckingSetup] = useState(true);
   const [error, setError] = useState('');
@@ -45,7 +48,7 @@ export default function Login() {
       } else {
         await login(email, password);
       }
-      navigate('/');
+      navigate('/dashboard');
     } catch (err) {
       const firstIssue = Array.isArray(err?.errors) && err.errors[0]?.message;
       const apiMsg = firstIssue || err?.message;
@@ -56,63 +59,154 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          {needsSetup ? 'Initialize FinDash Admin' : 'Sign in to FinDash'}
-        </h2>
-        {needsSetup && (
-          <p className="mt-2 text-center text-sm text-gray-600">
-            First-run setup: choose an admin password (at least 8 characters) to unlock the dashboard.
-          </p>
-        )}
-      </div>
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
+      {/* Editorial Dark Left Panel */}
+      <section className="hidden lg:flex lg:col-span-7 flex-col justify-between bg-[#09090B] text-white p-12 xl:p-16 relative overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div className="relative z-10">
+          <Link to="/" className="inline-flex">
+            <BrandMark inverted />
+          </Link>
+        </div>
+
+        <div className="relative z-10 max-w-lg space-y-8">
+          <div className="space-y-4">
+            <h1 className="text-4xl xl:text-[42px] font-semibold tracking-tight leading-[1.12] text-white">
+              Financial clarity with role-scoped control.
+            </h1>
+            <p className="text-base text-zinc-400 leading-relaxed">
+              Track organization-wide inflows, expenses, and category trends in a structured ledger with strict viewer, analyst, and admin access boundaries.
+            </p>
+          </div>
+
+          <div className="border-t border-zinc-800 pt-8 space-y-5">
+            <div className="grid grid-cols-3 gap-6">
+              <div>
+                <p className="text-xs text-zinc-400">Cashflow View</p>
+                <p className="mt-1 text-sm font-medium text-zinc-100">Monthly & category rollups</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-400">Ledger Precision</p>
+                <p className="mt-1 text-sm font-medium text-zinc-100">Filtered & sorted entries</p>
+              </div>
+              <div>
+                <p className="text-xs text-zinc-400">Access Matrix</p>
+                <p className="mt-1 text-sm font-medium text-zinc-100">Viewer, Analyst, Admin</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="relative z-10 flex items-center gap-3 text-xs text-zinc-500">
+          <span>FinDash Workspace</span>
+          <span aria-hidden="true">·</span>
+          <span>Structured Financial Operations</span>
+        </div>
+      </section>
+
+      {/* Crisp Authentication Panel */}
+      <section className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-12 bg-white">
+        <div className="lg:hidden">
+          <Link to="/" className="inline-flex">
+            <BrandMark />
+          </Link>
+        </div>
+
+        <div className="my-auto w-full max-w-[380px] mx-auto py-12">
+          <div className="space-y-2 mb-8">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-950">
+              {needsSetup ? 'Initialize admin access' : 'Sign in to FinDash'}
+            </h2>
+            <p className="text-sm text-zinc-500 leading-relaxed">
+              {needsSetup
+                ? 'Choose an initial administrator password (at least 8 characters) to unlock the workspace.'
+                : 'Enter your workspace credentials to access the financial dashboard.'}
+            </p>
+          </div>
+
           {error && (
-            <div role="alert" className="mb-4 text-red-600 text-sm font-medium">
+            <div
+              role="alert"
+              className="mb-6 px-3.5 py-2.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md"
+            >
               {error}
             </div>
           )}
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="login-email" className="block text-sm font-medium text-gray-700">
-                Email
+
+          <form className="space-y-5" onSubmit={handleSubmit}>
+            <div className="space-y-1.5">
+              <label htmlFor="login-email" className="block text-sm font-medium text-zinc-800">
+                Work email
               </label>
               <input
                 id="login-email"
                 type="email"
+                autoComplete="email"
                 required
-                className="mt-1 appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm"
+                className="block w-full h-11 px-3.5 text-sm text-zinc-950 bg-white border border-zinc-300 rounded-md placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@company.com"
               />
             </div>
-            <div>
-              <label htmlFor="login-password" className="block text-sm font-medium text-gray-700">
-                {needsSetup ? 'New Admin Password' : 'Password'}
+
+            <div className="space-y-1.5">
+              <label htmlFor="login-password" className="block text-sm font-medium text-zinc-800">
+                {needsSetup ? 'New admin password' : 'Password'}
               </label>
-              <input
-                id="login-password"
-                type="password"
-                required
-                minLength={needsSetup ? 8 : 6}
-                className="mt-1 appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={needsSetup ? 'new-password' : 'current-password'}
+                  required
+                  minLength={needsSetup ? 8 : 6}
+                  className="block w-full h-11 pl-3.5 pr-11 text-sm text-zinc-950 bg-white border border-zinc-300 rounded-md placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={needsSetup ? 'Minimum 8 characters' : 'Enter your password'}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-500 hover:text-zinc-900"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
+
             <button
               type="submit"
               disabled={loading || checkingSetup}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+              className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:opacity-50 whitespace-nowrap"
             >
-              {loading ? 'Processing...' : needsSetup ? 'Set Password & Sign in' : 'Sign in'}
+              <span>
+                {loading
+                  ? 'Signing in...'
+                  : needsSetup
+                  ? 'Set password and continue'
+                  : 'Sign in'}
+              </span>
+              {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
           </form>
         </div>
-      </div>
+
+        <div className="text-xs text-zinc-400 text-center lg:text-left">
+          Protected by role-based access control
+        </div>
+      </section>
     </div>
   );
 }

@@ -36,16 +36,33 @@ app.use(
 );
 
 app.use(morgan("dev"));
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "6mb" }));
 
 app.use("/api/v1", routes);
 
 const frontendDistPath = path.resolve(__dirname, "..", "frontend", "dist");
 if (fs.existsSync(frontendDistPath)) {
-  app.use(express.static(frontendDistPath));
+  app.use(
+    "/assets",
+    express.static(path.join(frontendDistPath, "assets"), {
+      maxAge: "1y",
+      immutable: true,
+    })
+  );
+  app.use(
+    express.static(frontendDistPath, {
+      maxAge: "1h",
+      setHeaders(res, filePath) {
+        if (filePath.endsWith("index.html")) {
+          res.setHeader("Cache-Control", "no-cache");
+        }
+      },
+    })
+  );
 
   app.use((req, res, next) => {
     if (req.method === "GET" && !req.path.startsWith("/api")) {
+      res.setHeader("Cache-Control", "no-cache");
       return res.sendFile(path.join(frontendDistPath, "index.html"));
     }
     return next();

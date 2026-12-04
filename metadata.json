@@ -1,0 +1,8 @@
+{
+  "name": "FinDash",
+  "description": "Enterprise financial operations dashboard with RBAC, budgets, anomaly detection, audit logs, and Gemini-powered financial intelligence",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

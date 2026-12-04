@@ -4,8 +4,124 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="FinDash — Finance dashboard with role-based access control and analytics" />
-    <title>FinDash</title>
+    <title>FinDash – Financial Ledger, Cashflow Analytics &amp; AI Auditing</title>
+    <meta
+      name="description"
+      content="Manage cashflow, enforce monthly budgets, parse receipts with Gemini, and catch transaction outliers automatically with role-based access control."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#09090b" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FinDash" />
+    <meta
+      property="og:title"
+      content="FinDash – Financial Ledger, Cashflow Analytics & AI Auditing"
+    />
+    <meta
+      property="og:description"
+      content="Manage cashflow, enforce monthly budgets, parse receipts with Gemini, and catch transaction outliers automatically with role-based access control."
+    />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="FinDash – Financial Ledger, Cashflow Analytics & AI Auditing"
+    />
+    <meta
+      name="twitter:description"
+      content="Manage cashflow, enforce monthly budgets, parse receipts with Gemini, and catch transaction outliers automatically with role-based access control."
+    />
+
+    <!-- Schema.org Structured Data (SoftwareApplication + FAQPage) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "FinDash",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "description": "Role-scoped financial operations platform with monthly category budgets, Gemini receipt parsing, immutable audit trails, and automated transaction outlier detection.",
+            "featureList": [
+              "Automated Gemini fraud and outlier auditing",
+              "Multimodal receipt and memo Smart Capture",
+              "Monthly category budget caps and burn tracking",
+              "Role-based access control for Viewer, Analyst, and Admin",
+              "Immutable append-only audit trail and formula-safe CSV export"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does FinDash automated Gemini auditing work without slowing down ledger saves?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every transaction create, update, or delete writes immediately to the ledger and queues a debounced background Gemini forensic scan across transactions, budgets, and recent audit logs. Discrepancy badges appear once scoring completes without blocking user writes."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does AI Smart Capture modify my financial records automatically?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Smart Capture extracts amount, type, category, date, and memo from pasted text or receipt images into the entry form with a confidence score so an Admin always reviews and confirms before anything is saved."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How are Viewer, Analyst, and Admin permissions enforced?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Every Express API route validates the signed JWT token, active account status, and role membership on the server before reading or mutating records, budgets, team users, or audit logs."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What makes FinDash CSV exports safe for Excel and Google Sheets?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "FinDash generates RFC-4180 compliant exports and neutralizes leading formula characters (=, +, -, @, tab, carriage return) to prevent spreadsheet CSV formula injection."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What happens to dismissed or acknowledged audit flags when a new scan runs?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "FinDash tracks deterministic fingerprints for each finding so human triage decisions (acknowledged or dismissed) are preserved across subsequent automated or manual scans and recorded in the immutable audit log."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can FinDash run locally or without a hosted MongoDB cluster?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. FinDash connects to MongoDB when configured and seamlessly falls back to an in-memory store with the exact same API contracts and RBAC enforcement for instant evaluation and testing."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <div id="root"></div>

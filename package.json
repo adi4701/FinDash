@@ -3,11 +3,14 @@
   "version": "1.0.0",
   "description": "Finance dashboard backend with RBAC and analytics",
   "main": "src/server.js",
+  "workspaces": [
+    "frontend"
+  ],
   "scripts": {
     "dev": "npm run build:frontend && node src/server.js",
     "start": "node src/server.js",
     "build": "npm run build:frontend",
-    "build:frontend": "npm --prefix frontend run build",
+    "build:frontend": "npm run build --workspace=frontend",
     "seed": "node scripts/seed.js",
     "test": "jest --runInBand"
   },
@@ -16,13 +19,18 @@
   "license": "ISC",
   "type": "commonjs",
   "jest": {
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ]
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
+    "framer-motion": "^15.0.1",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.3.3",

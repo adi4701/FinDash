@@ -97,9 +97,88 @@ function createInitialState() {
     },
   ];
 
+  const budgets = [
+    {
+      _id: generateObjectId(),
+      category: "Rent",
+      monthlyLimit: 1500,
+      createdBy: adminId,
+      createdAt: new Date(now.getTime() - 86400000 * 7),
+      updatedAt: new Date(now.getTime() - 86400000 * 7),
+    },
+    {
+      _id: generateObjectId(),
+      category: "Groceries",
+      monthlyLimit: 500,
+      createdBy: adminId,
+      createdAt: new Date(now.getTime() - 86400000 * 6),
+      updatedAt: new Date(now.getTime() - 86400000 * 6),
+    },
+    {
+      _id: generateObjectId(),
+      category: "Cloud Hosting",
+      monthlyLimit: 400,
+      createdBy: adminId,
+      createdAt: new Date(now.getTime() - 86400000 * 4),
+      updatedAt: new Date(now.getTime() - 86400000 * 4),
+    },
+  ];
+
+  const auditLogs = [
+    {
+      _id: generateObjectId(),
+      actorId: adminId,
+      actorName: "Admin User",
+      actorEmail: "admin@findash.local",
+      actorRole: "admin",
+      action: "record.created",
+      entityType: "record",
+      entityId: records[3]._id,
+      summary: "Logged income of $700.00 in Freelance",
+      createdAt: new Date(now.getTime() - 86400000 * 1),
+    },
+    {
+      _id: generateObjectId(),
+      actorId: analystId,
+      actorName: "Analyst User",
+      actorEmail: "analyst@findash.local",
+      actorRole: "analyst",
+      action: "record.created",
+      entityType: "record",
+      entityId: records[2]._id,
+      summary: "Logged expense of $450.00 in Groceries",
+      createdAt: new Date(now.getTime() - 86400000 * 3),
+    },
+    {
+      _id: generateObjectId(),
+      actorId: adminId,
+      actorName: "Admin User",
+      actorEmail: "admin@findash.local",
+      actorRole: "admin",
+      action: "budget.created",
+      entityType: "budget",
+      entityId: budgets[0]._id,
+      summary: "Set monthly budget for Rent to $1,500.00",
+      createdAt: new Date(now.getTime() - 86400000 * 7),
+    },
+  ];
+
   return {
     users,
     records,
+    budgets,
+    auditLogs,
+    auditFlags: [],
+    auditScanState: {
+      status: "idle",
+      triggerSource: null,
+      startedAt: null,
+      completedAt: null,
+      analyzedRecordCount: 0,
+      flaggedCount: 0,
+      error: null,
+      model: "gemini-4-hydrogen",
+    },
     adminClaimed: Boolean(configuredPasscode),
   };
 }
@@ -216,6 +295,12 @@ function filterRecords(query = {}) {
   });
 }
 
+function getAllRecords(query = {}) {
+  return filterRecords(query)
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .map(populateRecord);
+}
+
 function listRecords(query) {
   const filtered = filterRecords(query);
   const sortField = query.sortBy || "date";
@@ -281,8 +366,8 @@ function updateRecord(id, payload) {
 function deleteRecord(id) {
   const idx = state.records.findIndex((r) => r._id === String(id));
   if (idx === -1) return null;
-  state.records.splice(idx, 1);
-  return { id: String(id) };
+  const [removed] = state.records.splice(idx, 1);
+  return { id: String(id), record: removed };
 }
 
 function getSummary(query) {
@@ -338,6 +423,99 @@ function getMonthlyTrends(query) {
   );
 }
 
+function listBudgets() {
+  return [...state.budgets].sort((a, b) => a.category.localeCompare(b.category));
+}
+
+function upsertBudget({ category, monthlyLimit, createdBy }) {
+  const trimmed = category.trim();
+  const existing = state.budgets.find((b) => b.category.toLowerCase() === trimmed.toLowerCase());
+  const now = new Date();
+  if (existing) {
+    existing.category = trimmed;
+    existing.monthlyLimit = Number(monthlyLimit);
+    existing.updatedAt = now;
+    return existing;
+  }
+  const budget = {
+    _id: generateObjectId(),
+    category: trimmed,
+    monthlyLimit: Number(monthlyLimit),
+    createdBy: String(createdBy),
+    createdAt: now,
+    updatedAt: now,
+  };
+  state.budgets.push(budget);
+  return budget;
+}
+
+function deleteBudget(id) {
+  const idx = state.budgets.findIndex((b) => b._id === String(id));
+  if (idx === -1) return null;
+  const [removed] = state.budgets.splice(idx, 1);
+  return removed;
+}
+
+function appendAuditLog(entry) {
+  const item = {
+    _id: generateObjectId(),
+    actorId: entry.actorId ? String(entry.actorId) : null,
+    actorName: entry.actorName || "System",
+    actorEmail: entry.actorEmail || "",
+    actorRole: entry.actorRole || "",
+    action: entry.action,
+    entityType: entry.entityType,
+    entityId: entry.entityId ? String(entry.entityId) : null,
+    summary: entry.summary,
+    createdAt: new Date(),
+  };
+  state.auditLogs.unshift(item);
+  if (state.auditLogs.length > 500) {
+    state.auditLogs.length = 500;
+  }
+  return item;
+}
+
+function listAuditLogs({ entityType, limit = 50 } = {}) {
+  const filtered = entityType
+    ? state.auditLogs.filter((item) => item.entityType === entityType)
+    : state.auditLogs;
+  return [...filtered]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, limit);
+}
+
+function listAuditFlags() {
+  return [...state.auditFlags];
+}
+
+function replaceAuditFlags(nextFlags) {
+  state.auditFlags = Array.isArray(nextFlags) ? [...nextFlags] : [];
+  return [...state.auditFlags];
+}
+
+function updateAuditFlagStatus(id, status, actor) {
+  const flag = state.auditFlags.find((item) => item._id === String(id));
+  if (!flag) return null;
+  flag.status = status;
+  flag.resolvedBy = status === "open" ? null : actor?.name || actor?.email || "Reviewer";
+  flag.resolvedAt = status === "open" ? null : new Date();
+  flag.updatedAt = new Date();
+  return { ...flag };
+}
+
+function getAuditScanState() {
+  return { ...state.auditScanState };
+}
+
+function setAuditScanState(patch) {
+  state.auditScanState = {
+    ...state.auditScanState,
+    ...patch,
+  };
+  return { ...state.auditScanState };
+}
+
 module.exports = {
   generateObjectId,
   resetStore,
@@ -349,6 +527,7 @@ module.exports = {
   listUsers,
   createUser,
   updateUser,
+  getAllRecords,
   listRecords,
   createRecord,
   getRecordById,
@@ -358,4 +537,14 @@ module.exports = {
   getCategoryTotals,
   getRecentActivity,
   getMonthlyTrends,
+  listBudgets,
+  upsertBudget,
+  deleteBudget,
+  appendAuditLog,
+  listAuditLogs,
+  listAuditFlags,
+  replaceAuditFlags,
+  updateAuditFlagStatus,
+  getAuditScanState,
+  setAuditScanState,
 };

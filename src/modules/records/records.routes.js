@@ -15,6 +15,7 @@ const router = express.Router();
 router.use(authenticate, requireActive);
 
 router.get("/", authorize("analyst", "admin"), validate(listRecordsSchema), recordsController.listRecords);
+router.get("/export", authorize("analyst", "admin"), validate(listRecordsSchema), recordsController.exportRecords);
 router.get("/:id", authorize("analyst", "admin"), validate(recordIdParamSchema), recordsController.getRecord);
 router.post("/", authorize("admin"), validate(createRecordSchema), recordsController.createRecord);
 router.patch("/:id", authorize("admin"), validate(updateRecordSchema), recordsController.updateRecord);

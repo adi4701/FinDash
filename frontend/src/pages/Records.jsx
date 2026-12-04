@@ -1,283 +1,633 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { Plus, Search, Pencil, Trash2, X, Download, ScanText, Upload, RefreshCw } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Trash2 } from 'lucide-react';
+import { formatCurrency, formatShortDate } from '../utils/finance';
+import { DiscrepancyBadge, DiscrepancyDetailModal } from '../components/DiscrepancyBadge';
+
+const EMPTY_FORM = () => ({
+  amount: '',
+  type: 'expense',
+  category: '',
+  notes: '',
+  date: new Date().toISOString().split('T')[0],
+});
+
+const TYPE_TABS = [
+  { key: '', label: 'All' },
+  { key: 'income', label: 'Income' },
+  { key: 'expense', label: 'Expense' },
+];
+
+const SORT_OPTIONS = [
+  { value: 'date:desc', label: 'Date: Newest' },
+  { value: 'date:asc', label: 'Date: Oldest' },
+  { value: 'amount:desc', label: 'Amount: High to low' },
+  { value: 'amount:asc', label: 'Amount: Low to high' },
+];
+
+const CONFIDENCE_TEXT = {
+  high: 'text-emerald-700',
+  medium: 'text-amber-700',
+  low: 'text-red-600',
+};
 
 export default function Records() {
   const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [exporting, setExporting] = useState(false);
+
+  const [page, setPage] = useState(1);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
-  const [filters, setFilters] = useState({ type: '', category: '' });
+  const [typeFilter, setTypeFilter] = useState('');
+  const [categoryInput, setCategoryInput] = useState('');
+  const [debouncedCategory, setDebouncedCategory] = useState('');
+  const [sortValue, setSortValue] = useState('date:desc');
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ amount: '', type: 'expense', category: '', notes: '', date: new Date().toISOString().split('T')[0] });
+  const [modalMode, setModalMode] = useState(null); // 'create' | 'edit' | null
+  const [editingId, setEditingId] = useState(null);
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [modalError, setModalError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const fetchRecords = async () => {
-    setLoading(true);
+  // AI Smart Capture state (human-in-the-loop prefill)
+  const [smartCaptureOpen, setSmartCaptureOpen] = useState(false);
+  const [captureText, setCaptureText] = useState('');
+  const [receiptFile, setReceiptFile] = useState(null); // { name, mimeType, base64 }
+  const [parsingAi, setParsingAi] = useState(false);
+  const [aiExtraction, setAiExtraction] = useState(null); // { confidence, rationale }
+  const fileInputRef = useRef(null);
+
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  // Automated Gemini discrepancy flags indexed by recordId
+  const [auditFlags, setAuditFlags] = useState([]);
+  const [activeFlag, setActiveFlag] = useState(null);
+  const [updatingFlag, setUpdatingFlag] = useState(false);
+
+  const fetchAuditFlags = useCallback(async () => {
     try {
-      const params = new URLSearchParams();
-      params.append('page', meta.page.toString());
-      if (filters.type) params.append('type', filters.type);
-      if (filters.category) params.append('category', filters.category);
+      const res = await api.get('/audit/anomalies');
+      if (res.data && Array.isArray(res.data.flags)) {
+        setAuditFlags(res.data.flags);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, []);
 
-      const res = await api.get(`/records?${params.toString()}`);
-      setRecords(res.data);
-      setMeta(res.meta);
+  const flagsByRecordId = useMemo(() => {
+    const map = new Map();
+    for (const flag of auditFlags) {
+      if (!flag.recordId || flag.status === 'dismissed') continue;
+      if (!map.has(flag.recordId)) {
+        map.set(flag.recordId, flag);
+      }
+    }
+    return map;
+  }, [auditFlags]);
+
+  const handleUpdateFlagStatus = async (flagId, status) => {
+    setUpdatingFlag(true);
+    try {
+      const res = await api.patch(`/audit/anomalies/${flagId}`, { status });
+      const updated = res.data;
+      setAuditFlags((prev) => prev.map((f) => (f._id === flagId ? updated : f)));
+      setActiveFlag((prev) => (prev && prev._id === flagId ? updated : prev));
     } catch (err) {
-      console.error(err);
+      setErrorMsg(err?.message || 'Unable to update discrepancy status.');
     } finally {
-      setLoading(false);
+      setUpdatingFlag(false);
     }
   };
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setPage(1);
+      setDebouncedCategory(categoryInput.trim());
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [categoryInput]);
+
+  const fetchRecords = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const [sortBy, sortOrder] = sortValue.split(':');
+      const params = new URLSearchParams();
+      params.append('page', String(page));
+      params.append('limit', '10');
+      params.append('sortBy', sortBy);
+      params.append('sortOrder', sortOrder);
+      if (typeFilter) params.append('type', typeFilter);
+      if (debouncedCategory) params.append('category', debouncedCategory);
+
+      const res = await api.get(`/records?${params.toString()}`);
+      setRecords(Array.isArray(res.data) ? res.data : []);
+      if (res.meta) setMeta(res.meta);
+    } catch (err) {
+      setErrorMsg(err?.message || 'Unable to load financial records.');
+    } finally {
+      setLoading(false);
+    }
+  }, [page, typeFilter, debouncedCategory, sortValue]);
+
+  useEffect(() => {
     fetchRecords();
-  }, [meta.page, filters]);
+  }, [fetchRecords]);
 
-  const [errorMsg, setErrorMsg] = useState('');
+  useEffect(() => {
+    fetchAuditFlags();
+  }, [fetchAuditFlags]);
 
-  const handleDelete = async (id) => {
+  useEffect(() => {
+    if (!modalMode) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [modalMode]);
+
+  const resetSmartCapture = () => {
+    setCaptureText('');
+    setReceiptFile(null);
+    setAiExtraction(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const openCreateModal = (withSmartCapture = false) => {
+    setFormData(EMPTY_FORM());
+    setEditingId(null);
+    setModalError('');
+    resetSmartCapture();
+    setSmartCaptureOpen(withSmartCapture);
+    setModalMode('create');
+  };
+
+  const openEditModal = (record) => {
+    const isoDate = record.date
+      ? new Date(record.date).toISOString().split('T')[0]
+      : new Date().toISOString().split('T')[0];
+    setFormData({
+      amount: String(record.amount ?? ''),
+      type: record.type || 'expense',
+      category: record.category || '',
+      notes: record.notes || '',
+      date: isoDate,
+    });
+    setEditingId(record._id);
+    setModalError('');
+    resetSmartCapture();
+    setSmartCaptureOpen(false);
+    setModalMode('edit');
+  };
+
+  const closeModal = () => {
+    setModalMode(null);
+    setEditingId(null);
+    setModalError('');
+    resetSmartCapture();
+    setSmartCaptureOpen(false);
+  };
+
+  const handleReceiptFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      setModalError('Unsupported image format. Please attach a PNG, JPG, or WebP receipt.');
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setModalError('Receipt image must be smaller than 4 MB.');
+      return;
+    }
+    setModalError('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      setReceiptFile({ name: file.name, mimeType: file.type, base64 });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleParseSmartCapture = async () => {
+    if (!captureText.trim() && !receiptFile) {
+      setModalError('Enter a transaction note or attach a receipt image to extract.');
+      return;
+    }
+    setModalError('');
+    setParsingAi(true);
+    try {
+      const payload = {};
+      if (captureText.trim()) payload.text = captureText.trim();
+      if (receiptFile) {
+        payload.imageBase64 = receiptFile.base64;
+        payload.mimeType = receiptFile.mimeType;
+      }
+      const res = await api.post('/ai/parse-entry', payload);
+      const draft = res.data;
+      if (draft) {
+        setFormData({
+          amount: draft.amount > 0 ? String(draft.amount) : '',
+          type: draft.type === 'income' ? 'income' : 'expense',
+          category: draft.category || '',
+          date: draft.date || new Date().toISOString().split('T')[0],
+          notes: draft.notes || '',
+        });
+        setAiExtraction({
+          confidence: draft.confidence || 'medium',
+          rationale: draft.rationale || '',
+        });
+      }
+    } catch (err) {
+      setModalError(err?.message || 'Unable to parse transaction with AI.');
+    } finally {
+      setParsingAi(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setExporting(true);
+    setErrorMsg('');
+    try {
+      const [sortBy, sortOrder] = sortValue.split(':');
+      const params = new URLSearchParams();
+      params.append('sortBy', sortBy);
+      params.append('sortOrder', sortOrder);
+      if (typeFilter) params.append('type', typeFilter);
+      if (debouncedCategory) params.append('category', debouncedCategory);
+
+      const blob = await api.get(`/records/export?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'findash-records.csv';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setErrorMsg(err?.message || 'Unable to export CSV.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleSaveRecord = async (e) => {
+    e.preventDefault();
+    setModalError('');
+    setSaving(true);
+    try {
+      const payload = {
+        amount: Number(formData.amount),
+        type: formData.type,
+        category: formData.category.trim(),
+        notes: formData.notes.trim(),
+        date: new Date(`${formData.date}T12:00:00.000Z`).toISOString(),
+      };
+
+      if (modalMode === 'edit' && editingId) {
+        await api.patch(`/records/${editingId}`, payload);
+      } else {
+        await api.post('/records', payload);
+      }
+
+      closeModal();
+      fetchRecords();
+      setTimeout(() => {
+        fetchAuditFlags();
+      }, 2200);
+    } catch (err) {
+      const firstIssue = Array.isArray(err?.errors) && err.errors[0]?.message;
+      setModalError(firstIssue || err?.message || 'Unable to save record.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async (id) => {
+    setDeletingId(id);
     setErrorMsg('');
     try {
       await api.delete(`/records/${id}`);
+      setConfirmDeleteId(null);
       fetchRecords();
     } catch (err) {
-      setErrorMsg(err?.message || 'Error deleting record');
+      setErrorMsg(err?.message || 'Error deleting record.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
-  const handleCreateRecord = async (e) => {
-    e.preventDefault();
-    setErrorMsg('');
-    try {
-      await api.post('/records', {
-        ...formData,
-        amount: Number(formData.amount),
-        date: new Date(formData.date).toISOString(),
-      });
-      setIsModalOpen(false);
-      setFormData({ amount: '', type: 'expense', category: '', notes: '', date: new Date().toISOString().split('T')[0] });
-      fetchRecords();
-    } catch (err) {
-      setErrorMsg(err?.message || 'Error creating record');
-    }
-  };
+  const rangeStart = meta.total === 0 ? 0 : (meta.page - 1) * meta.limit + 1;
+  const rangeEnd = Math.min(meta.page * meta.limit, meta.total);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Financial Records</h1>
-        {user?.role === 'admin' && (
-          <button 
-            onClick={() => setIsModalOpen(true)}
-            className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg shadow-sm hover:bg-indigo-700 transition"
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-8 py-8 space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">Financial Records</h1>
+          <p className="text-sm text-zinc-500">
+            Search, filter, export, and audit every income and expense entry in the ledger.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={exporting}
+            className="inline-flex items-center justify-center gap-2 h-10 px-3.5 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-md whitespace-nowrap disabled:opacity-50"
           >
-            <Plus className="w-4 h-4 mr-2" /> New Record
+            <Download className="w-4 h-4" />
+            <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
           </button>
-        )}
+
+          {isAdmin && (
+            <>
+              <button
+                type="button"
+                onClick={() => openCreateModal(true)}
+                className="inline-flex items-center justify-center gap-2 h-10 px-3.5 text-sm font-medium text-zinc-900 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-md whitespace-nowrap"
+              >
+                <ScanText className="w-4 h-4" />
+                <span>Smart capture</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => openCreateModal(false)}
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>New record</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Create Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full overflow-hidden">
-            <div className="p-6 border-b border-gray-100">
-              <h2 className="text-xl font-bold text-gray-900">Add New Record</h2>
-            </div>
-            <form onSubmit={handleCreateRecord} className="p-6 space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="record-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-                  <select 
-                    id="record-type"
-                    required
-                    value={formData.type}
-                    onChange={e => setFormData({...formData, type: e.target.value})}
-                    className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm"
-                  >
-                    <option value="expense">Expense</option>
-                    <option value="income">Income</option>
-                  </select>
-                </div>
-                <div>
-                  <label htmlFor="record-date" className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-                  <input 
-                    id="record-date"
-                    type="date" 
-                    required
-                    value={formData.date}
-                    onChange={e => setFormData({...formData, date: e.target.value})}
-                    className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="record-amount" className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <span className="text-gray-500 sm:text-sm">$</span>
-                  </div>
-                  <input 
-                    id="record-amount"
-                    type="number" 
-                    required min="0.01" step="0.01"
-                    value={formData.amount}
-                    onChange={e => setFormData({...formData, amount: e.target.value})}
-                    className="w-full border border-gray-300 rounded-md pl-7 pr-3 py-2 text-sm"
-                    placeholder="0.00"
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="record-category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                <input 
-                  id="record-category"
-                  type="text" 
-                  required
-                  value={formData.category}
-                  onChange={e => setFormData({...formData, category: e.target.value})}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                  placeholder="e.g. Groceries, Salary, Rent"
-                />
-              </div>
-              <div>
-                <label htmlFor="record-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
-                <textarea 
-                  id="record-notes"
-                  rows={2}
-                  value={formData.notes}
-                  onChange={e => setFormData({...formData, notes: e.target.value})}
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                  placeholder="Optional details..."
-                />
-              </div>
-              <div className="mt-6 flex justify-end space-x-3 pt-2">
-                <button 
-                  type="button" 
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit"
-                  className="px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700"
-                >
-                  Save Record
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {errorMsg && (
-        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+        <div
+          role="alert"
+          className="px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm"
+        >
           {errorMsg}
         </div>
       )}
 
-      {/* Filters */}
-      <div className="flex flex-wrap gap-4 mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-        <div>
-          <label htmlFor="filter-type" className="block text-xs font-medium text-gray-500 mb-1">Type</label>
-          <select 
-            id="filter-type"
-            className="px-3 py-1.5 border border-gray-300 rounded-md text-sm cursor-pointer"
-            value={filters.type}
-            onChange={(e) => {
-              setMeta(m => ({ ...m, page: 1 }));
-              setFilters(f => ({ ...f, type: e.target.value }));
-            }}
+      {/* Filter & Sort Toolbar */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Filter by type"
+            className="inline-flex items-center p-1 bg-zinc-100 border border-zinc-200 rounded-md"
           >
-            <option value="">All Types</option>
-            <option value="income">Income</option>
-            <option value="expense">Expense</option>
-          </select>
+            {TYPE_TABS.map((tab) => (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setTypeFilter(tab.key);
+                }}
+                className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap ${
+                  typeFilter === tab.key
+                    ? 'bg-white text-zinc-950 shadow-xs'
+                    : 'text-zinc-600 hover:text-zinc-950'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search
+              aria-hidden="true"
+              className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            />
+            <label htmlFor="filter-category" className="sr-only">
+              Search category
+            </label>
+            <input
+              id="filter-category"
+              type="text"
+              placeholder="Filter by category..."
+              value={categoryInput}
+              onChange={(e) => setCategoryInput(e.target.value)}
+              className="w-full h-9 pl-9 pr-8 text-sm bg-white border border-zinc-200 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+            />
+            {categoryInput && (
+              <button
+                type="button"
+                aria-label="Clear category filter"
+                onClick={() => setCategoryInput('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-700"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
         </div>
-        <div>
-          <label htmlFor="filter-category" className="block text-xs font-medium text-gray-500 mb-1">Category</label>
-          <input 
-            id="filter-category"
-            type="text" 
-            placeholder="Search category" 
-            className="px-3 py-1.5 border border-gray-300 rounded-md text-sm"
-            value={filters.category}
+
+        <div className="flex items-center gap-2 self-start md:self-auto">
+          <label htmlFor="sort-records" className="text-xs text-zinc-500 whitespace-nowrap">
+            Sort
+          </label>
+          <select
+            id="sort-records"
+            value={sortValue}
             onChange={(e) => {
-              setMeta(m => ({ ...m, page: 1 }));
-              setFilters(f => ({ ...f, category: e.target.value }));
+              setPage(1);
+              setSortValue(e.target.value);
             }}
-          />
+            className="h-9 px-3 text-xs font-medium bg-white border border-zinc-200 rounded-md text-zinc-800 focus:outline-none focus:border-zinc-950 cursor-pointer"
+          >
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      {/* Ledger Table */}
+      <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-gray-500">Loading records...</div>
+          <div className="p-6 space-y-3">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="h-10 bg-zinc-100 rounded animate-pulse" />
+            ))}
+          </div>
+        ) : records.length === 0 ? (
+          <div className="px-6 py-16 text-center space-y-3">
+            <p className="text-sm font-medium text-zinc-900">No matching records found</p>
+            <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+              {typeFilter || debouncedCategory
+                ? 'Try clearing your active filters to see all entries in the ledger.'
+                : 'Start by logging your first income or expense entry.'}
+            </p>
+            {isAdmin && !typeFilter && !debouncedCategory && (
+              <button
+                type="button"
+                onClick={() => openCreateModal(false)}
+                className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Log first record</span>
+              </button>
+            )}
+          </div>
         ) : (
           <>
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-gray-50/50 border-b border-gray-100 text-gray-500 text-sm">
-                <tr>
-                  <th className="py-3 px-6 font-medium">Date</th>
-                  <th className="py-3 px-6 font-medium">Type</th>
-                  <th className="py-3 px-6 font-medium">Category</th>
-                  <th className="py-3 px-6 font-medium">Amount</th>
-                  <th className="py-3 px-6 font-medium">Notes</th>
-                  {user?.role === 'admin' && <th className="py-3 px-6 font-medium w-24">Actions</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-sm text-gray-700">
-                {records.length === 0 ? (
-                  <tr><td colSpan={6} className="py-8 text-center text-gray-500">No records found.</td></tr>
-                ) : records.map((record) => (
-                  <tr key={record._id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="py-3 px-6">{new Date(record.date).toLocaleDateString()}</td>
-                    <td className="py-3 px-6">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${record.type === 'income' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                        {record.type}
-                      </span>
-                    </td>
-                    <td className="py-3 px-6 font-medium">{record.category}</td>
-                    <td className={`py-3 px-6 font-bold ${record.type === 'income' ? 'text-green-600' : 'text-gray-900'}`}>
-                      ${(record.amount || 0).toLocaleString()}
-                    </td>
-                    <td className="py-3 px-6 text-gray-500 truncate max-w-[200px]">{record.notes}</td>
-                    {user?.role === 'admin' && (
-                      <td className="py-3 px-6">
-                        <div className="flex items-center space-x-3 text-gray-400">
-                          <button
-                            aria-label={`Delete ${record.category}`}
-                            className="hover:text-red-600 transition"
-                            onClick={() => handleDelete(record._id)}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </td>
-                    )}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-medium text-zinc-500">
+                    <th className="py-2.5 px-6">Date</th>
+                    <th className="py-2.5 px-6">Category</th>
+                    <th className="py-2.5 px-6">Type</th>
+                    <th className="py-2.5 px-6">Notes</th>
+                    <th className="py-2.5 px-6">Recorded by</th>
+                    <th className="py-2.5 px-6 text-right">Amount</th>
+                    {isAdmin && <th className="py-2.5 px-6 text-right">Actions</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            
-            {/* Pagination */}
-            <div className="p-4 border-t border-gray-100 flex items-center justify-between text-sm text-gray-600">
-              <span>Showing Page {meta.page} of {meta.totalPages}</span>
-              <div className="flex space-x-2">
-                <button 
+                </thead>
+                <tbody className="divide-y divide-zinc-100 text-sm">
+                  {records.map((record) => {
+                    const isIncome = record.type === 'income';
+                    const signedAmount = isIncome ? record.amount : -record.amount;
+                    const creatorName =
+                      typeof record.createdBy === 'object' && record.createdBy?.name
+                        ? record.createdBy.name
+                        : '—';
+
+                    const rowFlag = flagsByRecordId.get(String(record._id));
+
+                    return (
+                      <tr
+                        key={record._id}
+                        className={
+                          rowFlag && rowFlag.status === 'open'
+                            ? 'bg-red-50/30 hover:bg-red-50/50'
+                            : 'hover:bg-zinc-50/80'
+                        }
+                      >
+                        <td className="py-3 px-6 text-xs text-zinc-500 tabular-figure whitespace-nowrap">
+                          {formatShortDate(record.date)}
+                        </td>
+                        <td className="py-3 px-6 font-medium text-zinc-950 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span>{record.category}</span>
+                            {rowFlag && (
+                              <DiscrepancyBadge
+                                flag={rowFlag}
+                                compact
+                                onClick={setActiveFlag}
+                              />
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3 px-6 text-xs whitespace-nowrap">
+                          <span className={isIncome ? 'text-emerald-700 font-medium' : 'text-zinc-600'}>
+                            {isIncome ? 'Income' : 'Expense'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-6 text-zinc-500 truncate max-w-[220px]">
+                          {record.notes || '—'}
+                        </td>
+                        <td className="py-3 px-6 text-xs text-zinc-500 whitespace-nowrap">
+                          {creatorName}
+                        </td>
+                        <td
+                          className={`py-3 px-6 text-right font-medium tabular-figure whitespace-nowrap ${
+                            isIncome ? 'text-emerald-700' : 'text-zinc-950'
+                          }`}
+                        >
+                          {formatCurrency(signedAmount, { signed: true })}
+                        </td>
+                        {isAdmin && (
+                          <td className="py-3 px-6 text-right whitespace-nowrap">
+                            {confirmDeleteId === record._id ? (
+                              <div className="inline-flex items-center gap-2 text-xs">
+                                <button
+                                  type="button"
+                                  disabled={deletingId === record._id}
+                                  onClick={() => handleConfirmDelete(record._id)}
+                                  className="font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
+                                >
+                                  {deletingId === record._id ? 'Deleting...' : 'Confirm'}
+                                </button>
+                                <span className="text-zinc-300" aria-hidden="true">·</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="text-zinc-500 hover:text-zinc-900"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Edit ${record.category}`}
+                                  onClick={() => openEditModal(record)}
+                                  className="p-1.5 text-zinc-400 hover:text-zinc-950 hover:bg-zinc-100 rounded"
+                                >
+                                  <Pencil className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${record.category}`}
+                                  onClick={() => setConfirmDeleteId(record._id)}
+                                  className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Footer */}
+            <div className="px-6 py-3.5 border-t border-zinc-200 flex items-center justify-between gap-4 text-xs text-zinc-500">
+              <span className="tabular-figure">
+                Showing {rangeStart}–{rangeEnd} of {meta.total} records
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
                   disabled={meta.page <= 1}
-                  onClick={() => setMeta(m => ({ ...m, page: m.page - 1 }))}
-                  className="px-3 py-1.5 border border-gray-200 rounded text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="h-8 px-3 font-medium text-zinc-700 bg-white border border-zinc-200 rounded hover:bg-zinc-50 disabled:opacity-40 disabled:pointer-events-none"
                 >
                   Previous
                 </button>
-                <button 
+                <button
+                  type="button"
                   disabled={meta.page >= meta.totalPages}
-                  onClick={() => setMeta(m => ({ ...m, page: m.page + 1 }))}
-                  className="px-3 py-1.5 border border-gray-200 rounded text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+                  onClick={() => setPage((p) => p + 1)}
+                  className="h-8 px-3 font-medium text-zinc-700 bg-white border border-zinc-200 rounded hover:bg-zinc-50 disabled:opacity-40 disabled:pointer-events-none"
                 >
                   Next
                 </button>
@@ -286,6 +636,262 @@ export default function Records() {
           </>
         )}
       </div>
+
+      {/* Create / Edit Record Modal */}
+      {modalMode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="record-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45"
+        >
+          <div className="bg-white border border-zinc-200 rounded-lg max-w-lg w-full shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between shrink-0">
+              <h2 id="record-modal-title" className="text-base font-semibold text-zinc-950">
+                {modalMode === 'edit' ? 'Edit financial record' : 'New financial record'}
+              </h2>
+              <div className="flex items-center gap-2">
+                {modalMode === 'create' && (
+                  <button
+                    type="button"
+                    onClick={() => setSmartCaptureOpen((prev) => !prev)}
+                    className={`inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded border ${
+                      smartCaptureOpen
+                        ? 'bg-zinc-100 text-zinc-950 border-zinc-300'
+                        : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-950'
+                    }`}
+                  >
+                    <ScanText className="w-3.5 h-3.5" />
+                    <span>Smart capture</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  aria-label="Close dialog"
+                  className="p-1 text-zinc-400 hover:text-zinc-900 rounded"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveRecord} className="p-6 space-y-4 overflow-y-auto">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="px-3 py-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-md"
+                >
+                  {modalError}
+                </div>
+              )}
+
+              {modalMode === 'create' && smartCaptureOpen && (
+                <div className="p-4 bg-zinc-50 border border-zinc-200 rounded-md space-y-3">
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-semibold text-zinc-950">
+                      Extract from note or receipt
+                    </p>
+                    <p className="text-xs text-zinc-500">
+                      Paste an invoice line or attach a receipt image. AI pre-fills the fields below for your review.
+                    </p>
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    value={captureText}
+                    onChange={(e) => setCaptureText(e.target.value)}
+                    placeholder='e.g. "Paid AWS $320 on Dec 14 for EC2 production hosting"'
+                    className="w-full px-3 py-2 text-xs bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleReceiptFileChange}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-100 rounded"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{receiptFile ? 'Change receipt' : 'Attach receipt'}</span>
+                      </button>
+                      {receiptFile && (
+                        <span className="inline-flex items-center gap-1 text-xs text-zinc-600 truncate max-w-[160px]">
+                          <span className="truncate">{receiptFile.name}</span>
+                          <button
+                            type="button"
+                            aria-label="Remove receipt"
+                            onClick={() => {
+                              setReceiptFile(null);
+                              if (fileInputRef.current) fileInputRef.current.value = '';
+                            }}
+                            className="text-zinc-400 hover:text-zinc-900"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={parsingAi}
+                      onClick={handleParseSmartCapture}
+                      className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded disabled:opacity-50 whitespace-nowrap"
+                    >
+                      {parsingAi ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <ScanText className="w-3.5 h-3.5" />
+                      )}
+                      <span>{parsingAi ? 'Extracting...' : 'Extract fields'}</span>
+                    </button>
+                  </div>
+
+                  {aiExtraction && (
+                    <div className="pt-2 border-t border-zinc-200 text-xs space-y-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-700">Draft extracted — verify before saving</span>
+                        <span
+                          className={`font-medium capitalize ${
+                            CONFIDENCE_TEXT[aiExtraction.confidence] || 'text-zinc-600'
+                          }`}
+                        >
+                          {aiExtraction.confidence} confidence
+                        </span>
+                      </div>
+                      {aiExtraction.rationale && (
+                        <p className="text-zinc-500">{aiExtraction.rationale}</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="record-type" className="block text-xs font-medium text-zinc-700">
+                    Type
+                  </label>
+                  <select
+                    id="record-type"
+                    required
+                    value={formData.type}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, type: e.target.value }))}
+                    className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-zinc-950"
+                  >
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="record-date" className="block text-xs font-medium text-zinc-700">
+                    Date
+                  </label>
+                  <input
+                    id="record-date"
+                    type="date"
+                    required
+                    value={formData.date}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
+                    className="w-full h-10 px-3 text-sm tabular-figure bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-zinc-950"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="record-amount" className="block text-xs font-medium text-zinc-700">
+                  Amount (USD)
+                </label>
+                <div className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 pl-3 flex items-center text-sm text-zinc-400 pointer-events-none"
+                  >
+                    $
+                  </span>
+                  <input
+                    id="record-amount"
+                    type="number"
+                    required
+                    min="0.01"
+                    step="0.01"
+                    value={formData.amount}
+                    onChange={(e) => setFormData((prev) => ({ ...prev, amount: e.target.value }))}
+                    className="w-full h-10 pl-7 pr-3 text-sm tabular-figure bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="record-category" className="block text-xs font-medium text-zinc-700">
+                  Category
+                </label>
+                <input
+                  id="record-category"
+                  type="text"
+                  required
+                  value={formData.category}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, category: e.target.value }))}
+                  className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  placeholder="e.g. Payroll, Software, Rent"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="record-notes" className="block text-xs font-medium text-zinc-700">
+                  Notes
+                </label>
+                <textarea
+                  id="record-notes"
+                  rows={2}
+                  maxLength={500}
+                  value={formData.notes}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
+                  className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  placeholder="Optional reference or memo"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="h-9 px-4 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 rounded-md hover:bg-zinc-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="h-9 px-4 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md disabled:opacity-50"
+                >
+                  {saving
+                    ? 'Saving...'
+                    : modalMode === 'edit'
+                    ? 'Save changes'
+                    : 'Create record'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      <DiscrepancyDetailModal
+        flag={activeFlag}
+        onClose={() => setActiveFlag(null)}
+        onUpdateStatus={handleUpdateFlagStatus}
+        updating={updatingFlag}
+      />
     </div>
   );
 }

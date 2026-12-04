@@ -5,7 +5,11 @@ export const ProtectedRoute = ({ allowedRoles }) => {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center text-gray-500">Loading session...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFB] text-sm text-zinc-500">
+        Loading workspace...
+      </div>
+    );
   }
 
   if (!user) {
@@ -13,7 +17,7 @@ export const ProtectedRoute = ({ allowedRoles }) => {
   }
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />; // Or to an Unauthorized page
+    return <Navigate to="/dashboard" replace />;
   }
 
   return <Outlet />;

@@ -1,3 +1,4 @@
+const ApiError = require("../utils/apiError");
 const { ZodError } = require("zod");
 
 function notFoundHandler(_req, _res, next) {
@@ -56,7 +57,11 @@ function errorHandler(err, _req, res, _next) {
   }
 
   const statusCode = err.statusCode || 500;
-  const message = statusCode >= 500 ? "Internal server error" : err.message || "Request failed";
+  const isOperational = err instanceof ApiError;
+  const message =
+    statusCode >= 500 && !isOperational
+      ? "Internal server error"
+      : err.message || "Request failed";
 
   return res.status(statusCode).json({
     success: false,

@@ -1,32 +1,64 @@
-import { Outlet, Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import { Menu } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Sidebar } from './Sidebar';
 
-export function DashboardLayout() {
-  const { user, logout } = useAuth();
+const ROUTE_TITLES = {
+  '/dashboard': 'Overview',
+  '/records': 'Financial Records',
+  '/insights': 'Financial Intelligence',
+  '/audit': 'Audit Trail',
+  '/users': 'Team & Access',
+};
 
-  if (!user) {
-    return <Navigate to="/login" />;
+export function DashboardLayout() {
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FAFAFB] text-sm text-zinc-500">
+        Loading workspace...
+      </div>
+    );
   }
 
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const pageTitle = ROUTE_TITLES[location.pathname] || 'Overview';
+
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
-      <Sidebar />
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header className="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6">
-          <h2 className="text-lg font-semibold text-gray-800 tracking-tight">FinDash Service</h2>
-          <div className="flex items-center space-x-4">
-            <span className="text-sm text-gray-600 font-medium">Hello, {user.name} ({user.role})</span>
+    <div className="flex min-h-screen bg-[#FAFAFB] text-zinc-950">
+      <Sidebar isOpen={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 h-14 bg-white/95 backdrop-blur-sm border-b border-zinc-200 px-4 sm:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
-              onClick={logout}
-              className="text-sm font-semibold text-red-600 hover:text-red-800 transition-colors"
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation"
+              className="lg:hidden p-2 -ml-2 text-zinc-600 hover:text-zinc-950 rounded-md"
             >
-              Sign out
+              <Menu className="w-5 h-5" />
             </button>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
+              <span className="text-zinc-500 whitespace-nowrap">FinDash</span>
+              <span className="text-zinc-300" aria-hidden="true">/</span>
+              <span className="font-medium text-zinc-950 truncate">{pageTitle}</span>
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-3 text-xs text-zinc-500 shrink-0 whitespace-nowrap">
+            <span className="hidden sm:inline">{user.email}</span>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto w-full max-w-full">
+        <main className="flex-1 w-full">
           <Outlet />
         </main>
       </div>
