@@ -1,7 +1,18 @@
 import axios from 'axios';
 
+let authToken = null;
+let unauthorizedHandler = null;
+
+export function setAuthToken(token) {
+  authToken = token || null;
+}
+
+export function setUnauthorizedHandler(handler) {
+  unauthorizedHandler = handler;
+}
+
 const api = axios.create({
-  baseURL: 'http://localhost:4000/api/v1',
+  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -9,9 +20,8 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (authToken && config.headers) {
+      config.headers.Authorization = `Bearer ${authToken}`;
     }
     return config;
   },
@@ -21,14 +31,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
-      if (window.location.pathname !== '/login') {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-      }
+    if (error.response?.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler();
     }
-    return Promise.reject(error.response?.data || error.message);
+    return Promise.reject(error.response?.data || { message: error.message });
   }
 );
 

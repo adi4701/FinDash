@@ -44,12 +44,24 @@ function errorHandler(err, _req, res, _next) {
     });
   }
 
+  if (
+    err.name === "MongooseError" ||
+    err.name === "MongoNetworkError" ||
+    (typeof err.message === "string" && err.message.includes("buffering timed out"))
+  ) {
+    return res.status(503).json({
+      success: false,
+      message: "Service temporarily unavailable (database offline)",
+    });
+  }
+
   const statusCode = err.statusCode || 500;
+  const message = statusCode >= 500 ? "Internal server error" : err.message || "Request failed";
 
   return res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal server error",
-    details: err.details || null,
+    message,
+    details: statusCode >= 500 ? null : err.details || null,
   });
 }
 

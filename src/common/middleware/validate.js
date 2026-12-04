@@ -15,7 +15,12 @@ function validate(schema) {
     }
 
     req.body = result.data.body;
-    req.query = result.data.query;
+    Object.defineProperty(req, "query", {
+      value: result.data.query,
+      writable: true,
+      configurable: true,
+      enumerable: true,
+    });
     req.params = result.data.params;
     return next();
   };

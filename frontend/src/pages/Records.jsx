@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 
 export default function Records() {
   const { user } = useAuth();
@@ -35,18 +35,21 @@ export default function Records() {
     fetchRecords();
   }, [meta.page, filters]);
 
+  const [errorMsg, setErrorMsg] = useState('');
+
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete record?')) return;
+    setErrorMsg('');
     try {
       await api.delete(`/records/${id}`);
       fetchRecords();
     } catch (err) {
-      alert('Error deleting record');
+      setErrorMsg(err?.message || 'Error deleting record');
     }
   };
 
   const handleCreateRecord = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
     try {
       await api.post('/records', {
         ...formData,
@@ -57,7 +60,7 @@ export default function Records() {
       setFormData({ amount: '', type: 'expense', category: '', notes: '', date: new Date().toISOString().split('T')[0] });
       fetchRecords();
     } catch (err) {
-      alert('Error creating record');
+      setErrorMsg(err?.message || 'Error creating record');
     }
   };
 
@@ -85,8 +88,9 @@ export default function Records() {
             <form onSubmit={handleCreateRecord} className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                  <label htmlFor="record-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
                   <select 
+                    id="record-type"
                     required
                     value={formData.type}
                     onChange={e => setFormData({...formData, type: e.target.value})}
@@ -97,8 +101,9 @@ export default function Records() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+                  <label htmlFor="record-date" className="block text-sm font-medium text-gray-700 mb-1">Date</label>
                   <input 
+                    id="record-date"
                     type="date" 
                     required
                     value={formData.date}
@@ -108,12 +113,13 @@ export default function Records() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
+                <label htmlFor="record-amount" className="block text-sm font-medium text-gray-700 mb-1">Amount</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <span className="text-gray-500 sm:text-sm">$</span>
                   </div>
                   <input 
+                    id="record-amount"
                     type="number" 
                     required min="0.01" step="0.01"
                     value={formData.amount}
@@ -124,8 +130,9 @@ export default function Records() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                <label htmlFor="record-category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
                 <input 
+                  id="record-category"
                   type="text" 
                   required
                   value={formData.category}
@@ -135,8 +142,9 @@ export default function Records() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                <label htmlFor="record-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes</label>
                 <textarea 
+                  id="record-notes"
                   rows={2}
                   value={formData.notes}
                   onChange={e => setFormData({...formData, notes: e.target.value})}
@@ -164,14 +172,24 @@ export default function Records() {
         </div>
       )}
 
+      {errorMsg && (
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+          {errorMsg}
+        </div>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap gap-4 mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
         <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">Type</label>
+          <label htmlFor="filter-type" className="block text-xs font-medium text-gray-500 mb-1">Type</label>
           <select 
+            id="filter-type"
             className="px-3 py-1.5 border border-gray-300 rounded-md text-sm cursor-pointer"
             value={filters.type}
-            onChange={(e) => setFilters(f => ({ ...f, type: e.target.value }))}
+            onChange={(e) => {
+              setMeta(m => ({ ...m, page: 1 }));
+              setFilters(f => ({ ...f, type: e.target.value }));
+            }}
           >
             <option value="">All Types</option>
             <option value="income">Income</option>
@@ -179,13 +197,17 @@ export default function Records() {
           </select>
         </div>
         <div>
-          <label className="block text-xs font-medium text-gray-500 mb-1">Category</label>
+          <label htmlFor="filter-category" className="block text-xs font-medium text-gray-500 mb-1">Category</label>
           <input 
+            id="filter-category"
             type="text" 
             placeholder="Search category" 
             className="px-3 py-1.5 border border-gray-300 rounded-md text-sm"
             value={filters.category}
-            onChange={(e) => setFilters(f => ({ ...f, category: e.target.value }))}
+            onChange={(e) => {
+              setMeta(m => ({ ...m, page: 1 }));
+              setFilters(f => ({ ...f, category: e.target.value }));
+            }}
           />
         </div>
       </div>
@@ -220,14 +242,17 @@ export default function Records() {
                     </td>
                     <td className="py-3 px-6 font-medium">{record.category}</td>
                     <td className={`py-3 px-6 font-bold ${record.type === 'income' ? 'text-green-600' : 'text-gray-900'}`}>
-                      $\{(record.amount || 0).toLocaleString()}
+                      ${(record.amount || 0).toLocaleString()}
                     </td>
                     <td className="py-3 px-6 text-gray-500 truncate max-w-[200px]">{record.notes}</td>
                     {user?.role === 'admin' && (
                       <td className="py-3 px-6">
                         <div className="flex items-center space-x-3 text-gray-400">
-                          <button className="hover:text-indigo-600 transition"><Edit className="w-4 h-4" /></button>
-                          <button className="hover:text-red-600 transition" onClick={() => handleDelete(record._id)}>
+                          <button
+                            aria-label={`Delete ${record.category}`}
+                            className="hover:text-red-600 transition"
+                            onClick={() => handleDelete(record._id)}
+                          >
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>

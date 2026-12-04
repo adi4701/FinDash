@@ -1,12 +1,21 @@
 const ApiError = require("../../common/utils/apiError");
+const { isDbConnected } = require("../../config/db");
+const memoryStore = require("../../config/memoryStore");
 const FinancialRecord = require("./record.model");
 
 async function createRecord(payload, userId) {
+  if (!isDbConnected()) {
+    return memoryStore.createRecord(payload, userId);
+  }
   const record = await FinancialRecord.create({ ...payload, createdBy: userId });
   return record;
 }
 
 async function listRecords(query) {
+  if (!isDbConnected()) {
+    return memoryStore.listRecords(query);
+  }
+
   const filter = {};
 
   if (query.type) {
@@ -45,12 +54,20 @@ async function listRecords(query) {
       page: query.page,
       limit: query.limit,
       total,
-      totalPages: Math.ceil(total / query.limit),
+      totalPages: Math.max(1, Math.ceil(total / query.limit)),
     },
   };
 }
 
 async function getRecordById(id) {
+  if (!isDbConnected()) {
+    const record = memoryStore.getRecordById(id);
+    if (!record) {
+      throw new ApiError(404, "Record not found");
+    }
+    return record;
+  }
+
   const record = await FinancialRecord.findById(id).populate("createdBy", "name email role");
 
   if (!record) {
@@ -61,6 +78,14 @@ async function getRecordById(id) {
 }
 
 async function updateRecord(id, payload) {
+  if (!isDbConnected()) {
+    const record = memoryStore.updateRecord(id, payload);
+    if (!record) {
+      throw new ApiError(404, "Record not found");
+    }
+    return record;
+  }
+
   const record = await FinancialRecord.findById(id);
 
   if (!record) {
@@ -74,6 +99,14 @@ async function updateRecord(id, payload) {
 }
 
 async function deleteRecord(id) {
+  if (!isDbConnected()) {
+    const result = memoryStore.deleteRecord(id);
+    if (!result) {
+      throw new ApiError(404, "Record not found");
+    }
+    return result;
+  }
+
   const record = await FinancialRecord.findById(id);
 
   if (!record) {

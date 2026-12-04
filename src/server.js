@@ -5,8 +5,8 @@ const { connectDb } = require("./config/db");
 async function bootstrap() {
   try {
     await connectDb();
-    app.listen(env.PORT, () => {
-      console.log(`Server listening on port ${env.PORT}`);
+    app.listen(env.PORT, "0.0.0.0", () => {
+      console.log(`Server listening on http://0.0.0.0:${env.PORT}`);
     });
   } catch (error) {
     console.error("Failed to start server", error);

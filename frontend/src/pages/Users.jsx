@@ -24,13 +24,15 @@ export default function Users() {
     fetchUsers();
   }, []);
 
+  const [errorMsg, setErrorMsg] = useState('');
+
   const toggleStatus = async (id, currentStatus) => {
-    if (!window.confirm('Change user status?')) return;
+    setErrorMsg('');
     try {
       await api.patch(`/users/${id}`, { status: currentStatus === 'active' ? 'inactive' : 'active' });
       fetchUsers();
     } catch (err) {
-      alert(err || 'Error updating status');
+      setErrorMsg(err?.message || 'Error updating status');
     }
   };
 
@@ -46,6 +48,12 @@ export default function Users() {
           <Plus className="w-4 h-4 mr-2" /> Invite User
         </button>
       </div>
+
+      {errorMsg && (
+        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
+          {errorMsg}
+        </div>
+      )}
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         {loading ? (
@@ -90,7 +98,7 @@ export default function Users() {
                   <td className="py-4 px-6">
                     <button 
                       onClick={() => toggleStatus(u._id, u.status)}
-                      disabled={user.id === u._id}
+                      disabled={(user.id || user._id) === u._id}
                       className="text-indigo-600 hover:text-indigo-900 font-medium disabled:opacity-30 disabled:hover:text-indigo-600 transition"
                     >
                       {u.status === 'active' ? 'Deactivate' : 'Activate'}

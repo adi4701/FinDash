@@ -1,4 +1,6 @@
 const FinancialRecord = require("../records/record.model");
+const { isDbConnected } = require("../../config/db");
+const memoryStore = require("../../config/memoryStore");
 
 function buildDateMatch(query) {
   if (!query.startDate && !query.endDate) {
@@ -17,6 +19,10 @@ function buildDateMatch(query) {
 }
 
 async function getSummary(query) {
+  if (!isDbConnected()) {
+    return memoryStore.getSummary(query);
+  }
+
   const match = buildDateMatch(query);
 
   const totals = await FinancialRecord.aggregate([
@@ -40,6 +46,10 @@ async function getSummary(query) {
 }
 
 async function getCategoryTotals(query) {
+  if (!isDbConnected()) {
+    return memoryStore.getCategoryTotals(query);
+  }
+
   const match = buildDateMatch(query);
 
   return FinancialRecord.aggregate([
@@ -55,10 +65,17 @@ async function getCategoryTotals(query) {
 }
 
 async function getRecentActivity() {
+  if (!isDbConnected()) {
+    return memoryStore.getRecentActivity();
+  }
   return FinancialRecord.find({}).sort({ date: -1, createdAt: -1 }).limit(10);
 }
 
 async function getMonthlyTrends(query) {
+  if (!isDbConnected()) {
+    return memoryStore.getMonthlyTrends(query);
+  }
+
   const match = buildDateMatch(query);
 
   return FinancialRecord.aggregate([

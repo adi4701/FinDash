@@ -19,12 +19,16 @@ export default function Dashboard() {
         ]);
         setSummary(sumRes.data);
         
-        // Format trends
-        setTrends(trendRes.data.map((t) => ({
-          name: `${t._id.year}-${String(t._id.month).padStart(2, '0')}`,
-          income: t._id.type === 'income' ? t.total : 0,
-          expense: t._id.type === 'expense' ? t.total : 0,
-        })));
+        // Format and merge trends per YYYY-MM
+        const trendMap = new Map();
+        for (const t of trendRes.data) {
+          const name = `${t._id.year}-${String(t._id.month).padStart(2, '0')}`;
+          const existing = trendMap.get(name) || { name, income: 0, expense: 0 };
+          if (t._id.type === 'income') existing.income += t.total;
+          if (t._id.type === 'expense') existing.expense += t.total;
+          trendMap.set(name, existing);
+        }
+        setTrends(Array.from(trendMap.values()));
         
         // Format categories
         setCategoryTotals(catRes.data.map((c) => ({
@@ -54,21 +58,21 @@ export default function Dashboard() {
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-gray-500">Total Income</p>
-            <p className="text-2xl font-bold text-green-600">$\{(summary?.totalIncome || 0).toLocaleString()}</p>
+            <p className="text-2xl font-bold text-green-600">${(summary?.totalIncome || 0).toLocaleString()}</p>
           </div>
           <div className="p-3 bg-green-50 rounded-full text-green-600"><ArrowUp className="w-6 h-6" /></div>
         </div>
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-gray-500">Total Expenses</p>
-            <p className="text-2xl font-bold text-red-600">$\{(summary?.totalExpenses || 0).toLocaleString()}</p>
+            <p className="text-2xl font-bold text-red-600">${(summary?.totalExpenses || 0).toLocaleString()}</p>
           </div>
           <div className="p-3 bg-red-50 rounded-full text-red-600"><ArrowDown className="w-6 h-6" /></div>
         </div>
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between">
           <div>
             <p className="text-sm font-medium text-gray-500">Net Balance</p>
-            <p className="text-2xl font-bold text-indigo-600">$\{(summary?.netBalance || 0).toLocaleString()}</p>
+            <p className="text-2xl font-bold text-indigo-600">${(summary?.netBalance || 0).toLocaleString()}</p>
           </div>
           <div className="p-3 bg-indigo-50 rounded-full text-indigo-600"><DollarSign className="w-6 h-6" /></div>
         </div>
