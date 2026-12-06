@@ -5,10 +5,12 @@ const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const env = require("./config/env");
+const { createCorsOptionsDelegate } = require("./config/cors");
 const routes = require("./routes");
 const { notFoundHandler, errorHandler } = require("./common/middleware/errorHandler");
 
 const app = express();
+app.set("trust proxy", 1);
 
 app.use(
   helmet({
@@ -18,22 +20,7 @@ app.use(
   })
 );
 
-const allowedOrigins = env.CORS_ORIGIN
-  ? env.CORS_ORIGIN.split(",")
-      .map((origin) => origin.trim())
-      .filter(Boolean)
-  : [];
-
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
-    },
-  })
-);
+app.use(cors(createCorsOptionsDelegate(env)));
 
 app.use(morgan("dev"));
 app.use(express.json({ limit: "6mb" }));
