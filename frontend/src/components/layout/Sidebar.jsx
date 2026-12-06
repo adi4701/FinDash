@@ -22,11 +22,11 @@ export function BrandMark({ inverted = false }) {
           width="20"
           height="20"
           rx="5"
-          className={inverted ? 'fill-white' : 'fill-zinc-950'}
+          className={inverted ? 'fill-white' : 'fill-zinc-950 dark:fill-white'}
         />
         <path
           d="M7 15.5V11.5M12 15.5V8.5M17 15.5V10"
-          stroke={inverted ? '#09090B' : '#FFFFFF'}
+          className={inverted ? 'stroke-[#09090B]' : 'stroke-white dark:stroke-[#09090B]'}
           strokeWidth="2"
           strokeLinecap="round"
         />
@@ -34,7 +34,7 @@ export function BrandMark({ inverted = false }) {
       <span
         className={clsx(
           'text-base font-semibold tracking-tight',
-          inverted ? 'text-white' : 'text-zinc-950'
+          inverted ? 'text-white' : 'text-zinc-950 dark:text-white'
         )}
         style={{ fontFamily: 'var(--font-display)' }}
       >
@@ -64,8 +64,8 @@ export function Sidebar({ isOpen = false, onClose }) {
   const allowedLinks = navLinks.filter((link) => link.roles.includes(user?.role));
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-zinc-200 w-60">
-      <div className="h-14 px-5 flex items-center justify-between border-b border-zinc-200 shrink-0">
+    <div className="flex flex-col h-full bg-white dark:bg-zinc-950 border-r border-zinc-200 dark:border-zinc-800 w-60 transition-colors">
+      <div className="h-14 px-5 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 shrink-0">
         <Link to="/" onClick={onClose} className="inline-flex">
           <BrandMark />
         </Link>
@@ -74,7 +74,7 @@ export function Sidebar({ isOpen = false, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close navigation"
-            className="lg:hidden p-1.5 text-zinc-500 hover:text-zinc-900 rounded-md"
+            className="lg:hidden p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-md"
           >
             <X className="w-4 h-4" />
           </button>
@@ -91,10 +91,10 @@ export function Sidebar({ isOpen = false, onClose }) {
             className={({ isActive }) =>
               twMerge(
                 clsx(
-                  'flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap',
+                  'flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap transition-colors',
                   isActive
-                    ? 'bg-zinc-100 text-zinc-950'
-                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-50'
+                    ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-white'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900'
                 )
               )
             }
@@ -105,14 +105,16 @@ export function Sidebar({ isOpen = false, onClose }) {
         ))}
       </nav>
 
-      <div className="p-3 border-t border-zinc-200 shrink-0">
+      <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 shrink-0">
         <div className="flex items-center gap-2.5 px-2 py-2">
-          <div className="w-8 h-8 rounded-md bg-zinc-950 text-white text-xs font-medium flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-md bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium flex items-center justify-center shrink-0">
             {getInitials(user?.name)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-zinc-950 truncate">{user?.name}</p>
-            <p className="text-xs text-zinc-500 truncate">
+            <p className="text-sm font-medium text-zinc-950 dark:text-zinc-100 truncate">
+              {user?.name}
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
               {ROLE_LABELS[user?.role] || user?.role}
             </p>
           </div>
@@ -120,7 +122,7 @@ export function Sidebar({ isOpen = false, onClose }) {
         <button
           type="button"
           onClick={logout}
-          className="mt-1 w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 rounded-md whitespace-nowrap"
+          className="mt-1 w-full flex items-center gap-2 px-2.5 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-md whitespace-nowrap transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5 shrink-0" />
           <span>Sign out</span>
@@ -136,7 +138,7 @@ export function Sidebar({ isOpen = false, onClose }) {
       {isOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-zinc-950/35"
+            className="fixed inset-0 bg-zinc-950/35 dark:bg-black/65"
             aria-hidden="true"
             onClick={onClose}
           />

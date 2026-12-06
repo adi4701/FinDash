@@ -27,9 +27,9 @@ const SORT_OPTIONS = [
 ];
 
 const CONFIDENCE_TEXT = {
-  high: 'text-emerald-700',
-  medium: 'text-amber-700',
-  low: 'text-red-600',
+  high: 'text-emerald-700 dark:text-emerald-400',
+  medium: 'text-amber-700 dark:text-amber-400',
+  low: 'text-red-600 dark:text-red-400',
 };
 
 export default function Records() {
@@ -336,8 +336,10 @@ export default function Records() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">Financial Records</h1>
-          <p className="text-sm text-zinc-500">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Financial Records
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             Search, filter, export, and audit every income and expense entry in the ledger.
           </p>
         </div>
@@ -347,7 +349,7 @@ export default function Records() {
             type="button"
             onClick={handleExportCsv}
             disabled={exporting}
-            className="inline-flex items-center justify-center gap-2 h-10 px-3.5 text-sm font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-md whitespace-nowrap disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 h-10 px-3.5 text-sm font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-md whitespace-nowrap disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>{exporting ? 'Exporting...' : 'Export CSV'}</span>
@@ -358,7 +360,7 @@ export default function Records() {
               <button
                 type="button"
                 onClick={() => openCreateModal(true)}
-                className="inline-flex items-center justify-center gap-2 h-10 px-3.5 text-sm font-medium text-zinc-900 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-md whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 h-10 px-3.5 text-sm font-medium text-zinc-900 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-md whitespace-nowrap transition-colors cursor-pointer"
               >
                 <ScanText className="w-4 h-4" />
                 <span>Smart capture</span>
@@ -367,7 +369,7 @@ export default function Records() {
               <button
                 type="button"
                 onClick={() => openCreateModal(false)}
-                className="inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded-md whitespace-nowrap transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>New record</span>
@@ -380,7 +382,7 @@ export default function Records() {
       {errorMsg && (
         <div
           role="alert"
-          className="px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm"
+          className="px-4 py-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg text-sm"
         >
           {errorMsg}
         </div>
@@ -392,7 +394,7 @@ export default function Records() {
           <div
             role="group"
             aria-label="Filter by type"
-            className="inline-flex items-center p-1 bg-zinc-100 border border-zinc-200 rounded-md"
+            className="inline-flex items-center p-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md"
           >
             {TYPE_TABS.map((tab) => (
               <button
@@ -402,10 +404,10 @@ export default function Records() {
                   setPage(1);
                   setTypeFilter(tab.key);
                 }}
-                className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap transition-colors cursor-pointer ${
                   typeFilter === tab.key
-                    ? 'bg-white text-zinc-950 shadow-xs'
-                    : 'text-zinc-600 hover:text-zinc-950'
+                    ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-white shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -416,7 +418,7 @@ export default function Records() {
           <div className="relative w-full sm:w-64">
             <Search
               aria-hidden="true"
-              className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             />
             <label htmlFor="filter-category" className="sr-only">
               Search category
@@ -427,14 +429,14 @@ export default function Records() {
               placeholder="Filter by category..."
               value={categoryInput}
               onChange={(e) => setCategoryInput(e.target.value)}
-              className="w-full h-9 pl-9 pr-8 text-sm bg-white border border-zinc-200 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+              className="w-full h-9 pl-9 pr-8 text-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-500"
             />
             {categoryInput && (
               <button
                 type="button"
                 aria-label="Clear category filter"
                 onClick={() => setCategoryInput('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 hover:text-zinc-700"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-200"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -443,7 +445,7 @@ export default function Records() {
         </div>
 
         <div className="flex items-center gap-2 self-start md:self-auto">
-          <label htmlFor="sort-records" className="text-xs text-zinc-500 whitespace-nowrap">
+          <label htmlFor="sort-records" className="text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
             Sort
           </label>
           <select
@@ -453,7 +455,7 @@ export default function Records() {
               setPage(1);
               setSortValue(e.target.value);
             }}
-            className="h-9 px-3 text-xs font-medium bg-white border border-zinc-200 rounded-md text-zinc-800 focus:outline-none focus:border-zinc-950 cursor-pointer"
+            className="h-9 px-3 text-xs font-medium bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-500 cursor-pointer"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -465,17 +467,19 @@ export default function Records() {
       </div>
 
       {/* Ledger Table */}
-      <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3, 4, 5].map((n) => (
-              <div key={n} className="h-10 bg-zinc-100 rounded animate-pulse" />
+              <div key={n} className="h-10 bg-zinc-100 dark:bg-zinc-800 rounded animate-pulse" />
             ))}
           </div>
         ) : records.length === 0 ? (
           <div className="px-6 py-16 text-center space-y-3">
-            <p className="text-sm font-medium text-zinc-900">No matching records found</p>
-            <p className="text-xs text-zinc-500 max-w-sm mx-auto">
+            <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+              No matching records found
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto">
               {typeFilter || debouncedCategory
                 ? 'Try clearing your active filters to see all entries in the ledger.'
                 : 'Start by logging your first income or expense entry.'}
@@ -484,7 +488,7 @@ export default function Records() {
               <button
                 type="button"
                 onClick={() => openCreateModal(false)}
-                className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md"
+                className="inline-flex items-center gap-2 h-9 px-4 text-xs font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded-md"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Log first record</span>
@@ -496,7 +500,7 @@ export default function Records() {
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-medium text-zinc-500">
+                  <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                     <th className="py-2.5 px-6">Date</th>
                     <th className="py-2.5 px-6">Category</th>
                     <th className="py-2.5 px-6">Type</th>
@@ -506,7 +510,7 @@ export default function Records() {
                     {isAdmin && <th className="py-2.5 px-6 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-100 text-sm">
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-sm">
                   {records.map((record) => {
                     const isIncome = record.type === 'income';
                     const signedAmount = isIncome ? record.amount : -record.amount;
@@ -522,14 +526,14 @@ export default function Records() {
                         key={record._id}
                         className={
                           rowFlag && rowFlag.status === 'open'
-                            ? 'bg-red-50/30 hover:bg-red-50/50'
-                            : 'hover:bg-zinc-50/80'
+                            ? 'bg-red-50/30 dark:bg-red-950/25 hover:bg-red-50/50 dark:hover:bg-red-950/40'
+                            : 'hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50'
                         }
                       >
-                        <td className="py-3 px-6 text-xs text-zinc-500 tabular-figure whitespace-nowrap">
+                        <td className="py-3 px-6 text-xs text-zinc-500 dark:text-zinc-400 tabular-figure whitespace-nowrap">
                           {formatShortDate(record.date)}
                         </td>
-                        <td className="py-3 px-6 font-medium text-zinc-950 whitespace-nowrap">
+                        <td className="py-3 px-6 font-medium text-zinc-950 dark:text-zinc-100 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <span>{record.category}</span>
                             {rowFlag && (
@@ -542,19 +546,27 @@ export default function Records() {
                           </div>
                         </td>
                         <td className="py-3 px-6 text-xs whitespace-nowrap">
-                          <span className={isIncome ? 'text-emerald-700 font-medium' : 'text-zinc-600'}>
+                          <span
+                            className={
+                              isIncome
+                                ? 'text-emerald-700 dark:text-emerald-400 font-medium'
+                                : 'text-zinc-600 dark:text-zinc-400'
+                            }
+                          >
                             {isIncome ? 'Income' : 'Expense'}
                           </span>
                         </td>
-                        <td className="py-3 px-6 text-zinc-500 truncate max-w-[220px]">
+                        <td className="py-3 px-6 text-zinc-500 dark:text-zinc-400 truncate max-w-[220px]">
                           {record.notes || '—'}
                         </td>
-                        <td className="py-3 px-6 text-xs text-zinc-500 whitespace-nowrap">
+                        <td className="py-3 px-6 text-xs text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
                           {creatorName}
                         </td>
                         <td
                           className={`py-3 px-6 text-right font-medium tabular-figure whitespace-nowrap ${
-                            isIncome ? 'text-emerald-700' : 'text-zinc-950'
+                            isIncome
+                              ? 'text-emerald-700 dark:text-emerald-400'
+                              : 'text-zinc-950 dark:text-zinc-100'
                           }`}
                         >
                           {formatCurrency(signedAmount, { signed: true })}
@@ -567,15 +579,15 @@ export default function Records() {
                                   type="button"
                                   disabled={deletingId === record._id}
                                   onClick={() => handleConfirmDelete(record._id)}
-                                  className="font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
+                                  className="font-medium text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 disabled:opacity-50"
                                 >
                                   {deletingId === record._id ? 'Deleting...' : 'Confirm'}
                                 </button>
-                                <span className="text-zinc-300" aria-hidden="true">·</span>
+                                <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
                                 <button
                                   type="button"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="text-zinc-500 hover:text-zinc-900"
+                                  className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                                 >
                                   Cancel
                                 </button>
@@ -586,7 +598,7 @@ export default function Records() {
                                   type="button"
                                   aria-label={`Edit ${record.category}`}
                                   onClick={() => openEditModal(record)}
-                                  className="p-1.5 text-zinc-400 hover:text-zinc-950 hover:bg-zinc-100 rounded"
+                                  className="p-1.5 text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
                                 </button>
@@ -594,7 +606,7 @@ export default function Records() {
                                   type="button"
                                   aria-label={`Delete ${record.category}`}
                                   onClick={() => setConfirmDeleteId(record._id)}
-                                  className="p-1.5 text-zinc-400 hover:text-red-600 hover:bg-red-50 rounded"
+                                  className="p-1.5 text-zinc-400 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -610,7 +622,7 @@ export default function Records() {
             </div>
 
             {/* Pagination Footer */}
-            <div className="px-6 py-3.5 border-t border-zinc-200 flex items-center justify-between gap-4 text-xs text-zinc-500">
+            <div className="px-6 py-3.5 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
               <span className="tabular-figure">
                 Showing {rangeStart}–{rangeEnd} of {meta.total} records
               </span>
@@ -619,7 +631,7 @@ export default function Records() {
                   type="button"
                   disabled={meta.page <= 1}
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 px-3 font-medium text-zinc-700 bg-white border border-zinc-200 rounded hover:bg-zinc-50 disabled:opacity-40 disabled:pointer-events-none"
+                  className="h-8 px-3 font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none"
                 >
                   Previous
                 </button>
@@ -627,7 +639,7 @@ export default function Records() {
                   type="button"
                   disabled={meta.page >= meta.totalPages}
                   onClick={() => setPage((p) => p + 1)}
-                  className="h-8 px-3 font-medium text-zinc-700 bg-white border border-zinc-200 rounded hover:bg-zinc-50 disabled:opacity-40 disabled:pointer-events-none"
+                  className="h-8 px-3 font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded hover:bg-zinc-50 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none"
                 >
                   Next
                 </button>
@@ -643,11 +655,14 @@ export default function Records() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="record-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 dark:bg-black/70"
         >
-          <div className="bg-white border border-zinc-200 rounded-lg max-w-lg w-full shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between shrink-0">
-              <h2 id="record-modal-title" className="text-base font-semibold text-zinc-950">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg max-w-lg w-full shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between shrink-0">
+              <h2
+                id="record-modal-title"
+                className="text-base font-semibold text-zinc-950 dark:text-zinc-50"
+              >
                 {modalMode === 'edit' ? 'Edit financial record' : 'New financial record'}
               </h2>
               <div className="flex items-center gap-2">
@@ -655,10 +670,10 @@ export default function Records() {
                   <button
                     type="button"
                     onClick={() => setSmartCaptureOpen((prev) => !prev)}
-                    className={`inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded border ${
+                    className={`inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium rounded border transition-colors ${
                       smartCaptureOpen
-                        ? 'bg-zinc-100 text-zinc-950 border-zinc-300'
-                        : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-950'
+                        ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-950 dark:text-white border-zinc-300 dark:border-zinc-700'
+                        : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white'
                     }`}
                   >
                     <ScanText className="w-3.5 h-3.5" />
@@ -669,7 +684,7 @@ export default function Records() {
                   type="button"
                   onClick={closeModal}
                   aria-label="Close dialog"
-                  className="p-1 text-zinc-400 hover:text-zinc-900 rounded"
+                  className="p-1 text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 rounded"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -680,19 +695,19 @@ export default function Records() {
               {modalError && (
                 <div
                   role="alert"
-                  className="px-3 py-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-md"
+                  className="px-3 py-2 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-md"
                 >
                   {modalError}
                 </div>
               )}
 
               {modalMode === 'create' && smartCaptureOpen && (
-                <div className="p-4 bg-zinc-50 border border-zinc-200 rounded-md space-y-3">
+                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200 dark:border-zinc-800 rounded-md space-y-3">
                   <div className="space-y-0.5">
-                    <p className="text-xs font-semibold text-zinc-950">
+                    <p className="text-xs font-semibold text-zinc-950 dark:text-zinc-100">
                       Extract from note or receipt
                     </p>
-                    <p className="text-xs text-zinc-500">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
                       Paste an invoice line or attach a receipt image. AI pre-fills the fields below for your review.
                     </p>
                   </div>
@@ -702,7 +717,7 @@ export default function Records() {
                     value={captureText}
                     onChange={(e) => setCaptureText(e.target.value)}
                     placeholder='e.g. "Paid AWS $320 on Dec 14 for EC2 production hosting"'
-                    className="w-full px-3 py-2 text-xs bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                    className="w-full px-3 py-2 text-xs bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   />
 
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -717,13 +732,13 @@ export default function Records() {
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-100 rounded"
+                        className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span>{receiptFile ? 'Change receipt' : 'Attach receipt'}</span>
                       </button>
                       {receiptFile && (
-                        <span className="inline-flex items-center gap-1 text-xs text-zinc-600 truncate max-w-[160px]">
+                        <span className="inline-flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400 truncate max-w-[160px]">
                           <span className="truncate">{receiptFile.name}</span>
                           <button
                             type="button"
@@ -732,7 +747,7 @@ export default function Records() {
                               setReceiptFile(null);
                               if (fileInputRef.current) fileInputRef.current.value = '';
                             }}
-                            className="text-zinc-400 hover:text-zinc-900"
+                            className="text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -744,7 +759,7 @@ export default function Records() {
                       type="button"
                       disabled={parsingAi}
                       onClick={handleParseSmartCapture}
-                      className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded disabled:opacity-50 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded disabled:opacity-50 whitespace-nowrap"
                     >
                       {parsingAi ? (
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -756,19 +771,21 @@ export default function Records() {
                   </div>
 
                   {aiExtraction && (
-                    <div className="pt-2 border-t border-zinc-200 text-xs space-y-0.5">
+                    <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs space-y-0.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-zinc-700">Draft extracted — verify before saving</span>
+                        <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                          Draft extracted — verify before saving
+                        </span>
                         <span
                           className={`font-medium capitalize ${
-                            CONFIDENCE_TEXT[aiExtraction.confidence] || 'text-zinc-600'
+                            CONFIDENCE_TEXT[aiExtraction.confidence] || 'text-zinc-600 dark:text-zinc-400'
                           }`}
                         >
                           {aiExtraction.confidence} confidence
                         </span>
                       </div>
                       {aiExtraction.rationale && (
-                        <p className="text-zinc-500">{aiExtraction.rationale}</p>
+                        <p className="text-zinc-500 dark:text-zinc-400">{aiExtraction.rationale}</p>
                       )}
                     </div>
                   )}
@@ -777,7 +794,10 @@ export default function Records() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="record-type" className="block text-xs font-medium text-zinc-700">
+                  <label
+                    htmlFor="record-type"
+                    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                  >
                     Type
                   </label>
                   <select
@@ -785,7 +805,7 @@ export default function Records() {
                     required
                     value={formData.type}
                     onChange={(e) => setFormData((prev) => ({ ...prev, type: e.target.value }))}
-                    className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-zinc-950"
+                    className="w-full h-10 px-3 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   >
                     <option value="expense">Expense</option>
                     <option value="income">Income</option>
@@ -793,7 +813,10 @@ export default function Records() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="record-date" className="block text-xs font-medium text-zinc-700">
+                  <label
+                    htmlFor="record-date"
+                    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                  >
                     Date
                   </label>
                   <input
@@ -802,19 +825,22 @@ export default function Records() {
                     required
                     value={formData.date}
                     onChange={(e) => setFormData((prev) => ({ ...prev, date: e.target.value }))}
-                    className="w-full h-10 px-3 text-sm tabular-figure bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-zinc-950"
+                    className="w-full h-10 px-3 text-sm tabular-figure bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="record-amount" className="block text-xs font-medium text-zinc-700">
+                <label
+                  htmlFor="record-amount"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
                   Amount (USD)
                 </label>
                 <div className="relative">
                   <span
                     aria-hidden="true"
-                    className="absolute inset-y-0 left-0 pl-3 flex items-center text-sm text-zinc-400 pointer-events-none"
+                    className="absolute inset-y-0 left-0 pl-3 flex items-center text-sm text-zinc-400 dark:text-zinc-500 pointer-events-none"
                   >
                     $
                   </span>
@@ -826,14 +852,17 @@ export default function Records() {
                     step="0.01"
                     value={formData.amount}
                     onChange={(e) => setFormData((prev) => ({ ...prev, amount: e.target.value }))}
-                    className="w-full h-10 pl-7 pr-3 text-sm tabular-figure bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                    className="w-full h-10 pl-7 pr-3 text-sm tabular-figure bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                     placeholder="0.00"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="record-category" className="block text-xs font-medium text-zinc-700">
+                <label
+                  htmlFor="record-category"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
                   Category
                 </label>
                 <input
@@ -842,13 +871,16 @@ export default function Records() {
                   required
                   value={formData.category}
                   onChange={(e) => setFormData((prev) => ({ ...prev, category: e.target.value }))}
-                  className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  className="w-full h-10 px-3 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   placeholder="e.g. Payroll, Software, Rent"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="record-notes" className="block text-xs font-medium text-zinc-700">
+                <label
+                  htmlFor="record-notes"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
                   Notes
                 </label>
                 <textarea
@@ -857,7 +889,7 @@ export default function Records() {
                   maxLength={500}
                   value={formData.notes}
                   onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   placeholder="Optional reference or memo"
                 />
               </div>
@@ -866,14 +898,14 @@ export default function Records() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="h-9 px-4 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 rounded-md hover:bg-zinc-50"
+                  className="h-9 px-4 text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-9 px-4 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md disabled:opacity-50"
+                  className="h-9 px-4 text-xs font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded-md disabled:opacity-50"
                 >
                   {saving
                     ? 'Saving...'

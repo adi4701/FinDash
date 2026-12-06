@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import api from '../api/axios';
 import { BrandMark } from '../components/layout/Sidebar';
+import { ThemeToggle } from '../components/ThemeToggle';
 
 export default function Login() {
   const [email, setEmail] = useState('admin@findash.local');
@@ -59,9 +60,9 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-zinc-950 transition-colors">
       {/* Editorial Dark Left Panel */}
-      <section className="hidden lg:flex lg:col-span-7 flex-col justify-between bg-[#09090B] text-white p-12 xl:p-16 relative overflow-hidden">
+      <section className="hidden lg:flex lg:col-span-7 flex-col justify-between bg-[#09090B] text-white p-12 xl:p-16 relative overflow-hidden lg:border-r lg:border-zinc-800/80">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -114,19 +115,22 @@ export default function Login() {
       </section>
 
       {/* Crisp Authentication Panel */}
-      <section className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-12 bg-white">
-        <div className="lg:hidden">
-          <Link to="/" className="inline-flex">
-            <BrandMark />
-          </Link>
+      <section className="lg:col-span-5 flex flex-col justify-between p-6 sm:p-12 bg-white dark:bg-zinc-950 transition-colors">
+        <div className="flex items-center justify-between lg:justify-end gap-4">
+          <div className="lg:hidden">
+            <Link to="/" className="inline-flex">
+              <BrandMark />
+            </Link>
+          </div>
+          <ThemeToggle />
         </div>
 
         <div className="my-auto w-full max-w-[380px] mx-auto py-12">
           <div className="space-y-2 mb-8">
-            <h2 className="text-2xl font-semibold tracking-tight text-zinc-950">
+            <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
               {needsSetup ? 'Initialize admin access' : 'Sign in to FinDash'}
             </h2>
-            <p className="text-sm text-zinc-500 leading-relaxed">
+            <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
               {needsSetup
                 ? 'Choose an initial administrator password (at least 8 characters) to unlock the workspace.'
                 : 'Enter your workspace credentials to access the financial dashboard.'}
@@ -136,7 +140,7 @@ export default function Login() {
           {error && (
             <div
               role="alert"
-              className="mb-6 px-3.5 py-2.5 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md"
+              className="mb-6 px-3.5 py-2.5 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-md"
             >
               {error}
             </div>
@@ -144,7 +148,10 @@ export default function Login() {
 
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div className="space-y-1.5">
-              <label htmlFor="login-email" className="block text-sm font-medium text-zinc-800">
+              <label
+                htmlFor="login-email"
+                className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+              >
                 Work email
               </label>
               <input
@@ -152,7 +159,7 @@ export default function Login() {
                 type="email"
                 autoComplete="email"
                 required
-                className="block w-full h-11 px-3.5 text-sm text-zinc-950 bg-white border border-zinc-300 rounded-md placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10"
+                className="block w-full h-11 px-3.5 text-sm text-zinc-950 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-md placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/10"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
@@ -160,7 +167,10 @@ export default function Login() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="login-password" className="block text-sm font-medium text-zinc-800">
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-zinc-800 dark:text-zinc-200"
+              >
                 {needsSetup ? 'New admin password' : 'Password'}
               </label>
               <div className="relative">
@@ -170,7 +180,7 @@ export default function Login() {
                   autoComplete={needsSetup ? 'new-password' : 'current-password'}
                   required
                   minLength={needsSetup ? 8 : 6}
-                  className="block w-full h-11 pl-3.5 pr-11 text-sm text-zinc-950 bg-white border border-zinc-300 rounded-md placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950 focus:ring-2 focus:ring-zinc-950/10"
+                  className="block w-full h-11 pl-3.5 pr-11 text-sm text-zinc-950 dark:text-zinc-100 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 rounded-md placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 focus:ring-2 focus:ring-zinc-950/10 dark:focus:ring-white/10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={needsSetup ? 'Minimum 8 characters' : 'Enter your password'}
@@ -179,7 +189,7 @@ export default function Login() {
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-500 hover:text-zinc-900"
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -189,7 +199,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading || checkingSetup}
-              className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 focus-visible:ring-offset-2 disabled:opacity-50 whitespace-nowrap"
+              className="w-full h-11 inline-flex items-center justify-center gap-2 px-4 text-sm font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-950 dark:focus-visible:ring-zinc-300 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-950 disabled:opacity-50 whitespace-nowrap transition-colors cursor-pointer"
             >
               <span>
                 {loading
@@ -203,7 +213,7 @@ export default function Login() {
           </form>
         </div>
 
-        <div className="text-xs text-zinc-400 text-center lg:text-left">
+        <div className="text-xs text-zinc-400 dark:text-zinc-500 text-center lg:text-left">
           Protected by role-based access control
         </div>
       </section>

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
+import { useTheme } from '../../context/ThemeContext';
 
 const GRID_STEP = 56;
 const SIGNAL_COUNT = 14;
 
-function createSignals(width, height) {
+function createSignals(width, height, isDark) {
   const cols = Math.max(4, Math.floor(width / GRID_STEP));
   const rows = Math.max(4, Math.floor(height / GRID_STEP));
   const signals = [];
@@ -17,14 +18,27 @@ function createSignals(width, height) {
       pos: ((i * 173) % Math.max(width, height)) - 120,
       speed: 0.35 + (i % 4) * 0.14,
       length: 68 + (i % 3) * 34,
-      color: isEmerald ? 'rgba(5, 150, 105, 0.22)' : 'rgba(24, 24, 27, 0.13)',
-      headColor: isEmerald ? 'rgba(5, 150, 105, 0.48)' : 'rgba(9, 9, 11, 0.28)',
+      color: isEmerald
+        ? isDark
+          ? 'rgba(52, 211, 153, 0.28)'
+          : 'rgba(5, 150, 105, 0.22)'
+        : isDark
+        ? 'rgba(244, 244, 245, 0.16)'
+        : 'rgba(24, 24, 27, 0.13)',
+      headColor: isEmerald
+        ? isDark
+          ? 'rgba(52, 211, 153, 0.62)'
+          : 'rgba(5, 150, 105, 0.48)'
+        : isDark
+        ? 'rgba(250, 250, 250, 0.36)'
+        : 'rgba(9, 9, 11, 0.28)',
     });
   }
   return signals;
 }
 
 export function LiveLedgerBackground({ className = '' }) {
+  const { isDark } = useTheme();
   const canvasRef = useRef(null);
   const pointerRef = useRef({ x: -999, y: -999, active: false });
 
@@ -51,14 +65,14 @@ export function LiveLedgerBackground({ className = '' }) {
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      signals = createSignals(width, height);
+      signals = createSignals(width, height, isDark);
     };
 
     const drawFrame = (animate) => {
       ctx.clearRect(0, 0, width, height);
 
       // Subtle architectural coordinate grid
-      ctx.strokeStyle = 'rgba(24, 24, 27, 0.052)';
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.055)' : 'rgba(24, 24, 27, 0.052)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 0.5; x < width; x += GRID_STEP) {
@@ -73,9 +87,10 @@ export function LiveLedgerBackground({ className = '' }) {
 
       // Subtle intersection crosshairs + cursor proximity lift
       const ptr = pointerRef.current;
+      const dotRgb = isDark ? '244, 244, 245' : '24, 24, 27';
       for (let x = GRID_STEP; x < width; x += GRID_STEP) {
         for (let y = GRID_STEP; y < height; y += GRID_STEP) {
-          let alpha = 0.09;
+          let alpha = isDark ? 0.11 : 0.09;
           let radius = 1;
           if (ptr.active) {
             const dx = x - ptr.x;
@@ -83,21 +98,21 @@ export function LiveLedgerBackground({ className = '' }) {
             const distSq = dx * dx + dy * dy;
             if (distSq < 28000) {
               const factor = 1 - Math.sqrt(distSq) / 168;
-              alpha = 0.1 + factor * 0.32;
+              alpha = (isDark ? 0.12 : 0.1) + factor * 0.32;
               radius = 1 + factor * 1.4;
             }
           }
-          ctx.fillStyle = `rgba(24, 24, 27, ${alpha.toFixed(3)})`;
+          ctx.fillStyle = `rgba(${dotRgb}, ${alpha.toFixed(3)})`;
           ctx.fillRect(x - radius * 0.5, y - radius * 0.5, radius, radius);
         }
       }
 
-      // Soft radial spotlight following pointer in alabaster/zinc neutrality
+      // Soft radial spotlight following pointer
       if (ptr.active) {
         const grad = ctx.createRadialGradient(ptr.x, ptr.y, 0, ptr.x, ptr.y, 240);
-        grad.addColorStop(0, 'rgba(5, 150, 105, 0.055)');
-        grad.addColorStop(0.55, 'rgba(24, 24, 27, 0.025)');
-        grad.addColorStop(1, 'rgba(250, 250, 251, 0)');
+        grad.addColorStop(0, isDark ? 'rgba(52, 211, 153, 0.08)' : 'rgba(5, 150, 105, 0.055)');
+        grad.addColorStop(0.55, isDark ? 'rgba(255, 255, 255, 0.025)' : 'rgba(24, 24, 27, 0.025)');
+        grad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0)' : 'rgba(250, 250, 251, 0)');
         ctx.fillStyle = grad;
         ctx.fillRect(ptr.x - 240, ptr.y - 240, 480, 480);
       }
@@ -105,6 +120,7 @@ export function LiveLedgerBackground({ className = '' }) {
       // Travelling ledger audit pulses along grid hairlines
       const maxCols = Math.max(1, Math.floor(width / GRID_STEP));
       const maxRows = Math.max(1, Math.floor(height / GRID_STEP));
+      const clearStop = isDark ? 'rgba(255, 255, 255, 0)' : 'rgba(24, 24, 27, 0)';
       for (let i = 0; i < signals.length; i += 1) {
         const s = signals[i];
         if (animate) {
@@ -121,7 +137,7 @@ export function LiveLedgerBackground({ className = '' }) {
         if (s.horizontal) {
           const y = Math.min(maxRows - 1, Math.max(1, s.index)) * GRID_STEP + 0.5;
           const g = ctx.createLinearGradient(s.pos - s.length, y, s.pos, y);
-          g.addColorStop(0, 'rgba(24, 24, 27, 0)');
+          g.addColorStop(0, clearStop);
           g.addColorStop(0.85, s.color);
           g.addColorStop(1, s.headColor);
           ctx.strokeStyle = g;
@@ -133,7 +149,7 @@ export function LiveLedgerBackground({ className = '' }) {
         } else {
           const x = Math.min(maxCols - 1, Math.max(1, s.index)) * GRID_STEP + 0.5;
           const g = ctx.createLinearGradient(x, s.pos - s.length, x, s.pos);
-          g.addColorStop(0, 'rgba(24, 24, 27, 0)');
+          g.addColorStop(0, clearStop);
           g.addColorStop(0.85, s.color);
           g.addColorStop(1, s.headColor);
           ctx.strokeStyle = g;
@@ -206,7 +222,7 @@ export function LiveLedgerBackground({ className = '' }) {
       window.removeEventListener('pointermove', handlePointerMove);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, []);
+  }, [isDark]);
 
   return (
     <canvas

@@ -108,8 +108,10 @@ export default function Users() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">Team & Access</h1>
-          <p className="text-sm text-zinc-500">
+          <h1 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Team & Access
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
             {loading
               ? 'Manage workspace roles and account access.'
               : `${users.length} total members · ${activeCount} active`}
@@ -123,7 +125,7 @@ export default function Users() {
             setMemberForm(INITIAL_MEMBER_FORM);
             setIsAddOpen(true);
           }}
-          className="inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md whitespace-nowrap self-start sm:self-auto"
+          className="inline-flex items-center justify-center gap-2 h-10 px-4 text-sm font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded-md whitespace-nowrap self-start sm:self-auto transition-colors cursor-pointer"
         >
           <UserPlus className="w-4 h-4" />
           <span>Add member</span>
@@ -133,25 +135,25 @@ export default function Users() {
       {errorMsg && (
         <div
           role="alert"
-          className="px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm"
+          className="px-4 py-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 rounded-lg text-sm"
         >
           {errorMsg}
         </div>
       )}
 
       {/* Team Table */}
-      <div className="bg-white border border-zinc-200 rounded-lg overflow-hidden">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg overflow-hidden">
         {loading ? (
           <div className="p-6 space-y-3">
             {[1, 2, 3].map((n) => (
-              <div key={n} className="h-12 bg-zinc-100 rounded animate-pulse" />
+              <div key={n} className="h-12 bg-zinc-100 dark:bg-zinc-800 rounded animate-pulse" />
             ))}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50/70 text-xs font-medium text-zinc-500">
+                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   <th className="py-2.5 px-6">Member</th>
                   <th className="py-2.5 px-6">Role</th>
                   <th className="py-2.5 px-6">Status</th>
@@ -159,27 +161,31 @@ export default function Users() {
                   <th className="py-2.5 px-6 text-right">Access</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-100 text-sm">
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70 text-sm">
                 {users.map((member) => {
                   const isSelf = String(currentUserId) === String(member._id);
                   const isBusy = busyUserId === member._id;
                   return (
-                    <tr key={member._id} className="hover:bg-zinc-50/80">
+                    <tr key={member._id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50">
                       <td className="py-3.5 px-6">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-md bg-zinc-100 border border-zinc-200 text-zinc-700 text-xs font-medium flex items-center justify-center shrink-0">
+                          <div className="w-8 h-8 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200 text-xs font-medium flex items-center justify-center shrink-0">
                             {getInitials(member.name)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-medium text-zinc-950 truncate">{member.name}</p>
-                            <p className="text-xs text-zinc-500 truncate">{member.email}</p>
+                            <p className="font-medium text-zinc-950 dark:text-zinc-100 truncate">
+                              {member.name}
+                            </p>
+                            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                              {member.email}
+                            </p>
                           </div>
                         </div>
                       </td>
 
                       <td className="py-3.5 px-6 whitespace-nowrap">
                         {isSelf ? (
-                          <span className="text-xs font-medium text-zinc-900 capitalize">
+                          <span className="text-xs font-medium text-zinc-900 dark:text-zinc-200 capitalize">
                             {member.role}
                           </span>
                         ) : (
@@ -192,7 +198,7 @@ export default function Users() {
                               disabled={isBusy}
                               value={member.role}
                               onChange={(e) => handleRoleChange(member, e.target.value)}
-                              className="h-8 px-2.5 text-xs font-medium bg-white border border-zinc-200 rounded text-zinc-800 focus:outline-none focus:border-zinc-950 cursor-pointer disabled:opacity-50"
+                              className="h-8 px-2.5 text-xs font-medium bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-700 rounded text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400 cursor-pointer disabled:opacity-50"
                             >
                               <option value="viewer">Viewer</option>
                               <option value="analyst">Analyst</option>
@@ -206,21 +212,23 @@ export default function Users() {
                         <span
                           className={
                             member.status === 'active'
-                              ? 'text-emerald-700 font-medium'
-                              : 'text-zinc-500'
+                              ? 'text-emerald-700 dark:text-emerald-400 font-medium'
+                              : 'text-zinc-500 dark:text-zinc-400'
                           }
                         >
                           {member.status === 'active' ? 'Active' : 'Inactive'}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-6 text-xs text-zinc-500 tabular-figure whitespace-nowrap">
+                      <td className="py-3.5 px-6 text-xs text-zinc-500 dark:text-zinc-400 tabular-figure whitespace-nowrap">
                         {formatShortDate(member.createdAt)}
                       </td>
 
                       <td className="py-3.5 px-6 text-right whitespace-nowrap">
                         {isSelf ? (
-                          <span className="text-xs text-zinc-400">Current account</span>
+                          <span className="text-xs text-zinc-400 dark:text-zinc-500">
+                            Current account
+                          </span>
                         ) : (
                           <button
                             type="button"
@@ -228,8 +236,8 @@ export default function Users() {
                             onClick={() => handleToggleStatus(member)}
                             className={`text-xs font-medium disabled:opacity-40 ${
                               member.status === 'active'
-                                ? 'text-red-600 hover:text-red-800'
-                                : 'text-emerald-700 hover:text-emerald-900'
+                                ? 'text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300'
+                                : 'text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300'
                             }`}
                           >
                             {member.status === 'active' ? 'Deactivate' : 'Activate'}
@@ -251,18 +259,21 @@ export default function Users() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-member-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/45 dark:bg-black/70"
         >
-          <div className="bg-white border border-zinc-200 rounded-lg max-w-md w-full shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
-              <h2 id="add-member-title" className="text-base font-semibold text-zinc-950">
+          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg max-w-md w-full shadow-xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+              <h2
+                id="add-member-title"
+                className="text-base font-semibold text-zinc-950 dark:text-zinc-50"
+              >
                 Add team member
               </h2>
               <button
                 type="button"
                 onClick={() => setIsAddOpen(false)}
                 aria-label="Close dialog"
-                className="p-1 text-zinc-400 hover:text-zinc-900 rounded"
+                className="p-1 text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 rounded"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -272,14 +283,17 @@ export default function Users() {
               {modalError && (
                 <div
                   role="alert"
-                  className="px-3 py-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-md"
+                  className="px-3 py-2 text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-md"
                 >
                   {modalError}
                 </div>
               )}
 
               <div className="space-y-1.5">
-                <label htmlFor="member-name" className="block text-xs font-medium text-zinc-700">
+                <label
+                  htmlFor="member-name"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
                   Full name
                 </label>
                 <input
@@ -289,13 +303,16 @@ export default function Users() {
                   minLength={2}
                   value={memberForm.name}
                   onChange={(e) => setMemberForm((prev) => ({ ...prev, name: e.target.value }))}
-                  className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  className="w-full h-10 px-3 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   placeholder="Jordan Lee"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="member-email" className="block text-xs font-medium text-zinc-700">
+                <label
+                  htmlFor="member-email"
+                  className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                >
                   Work email
                 </label>
                 <input
@@ -304,21 +321,24 @@ export default function Users() {
                   required
                   value={memberForm.email}
                   onChange={(e) => setMemberForm((prev) => ({ ...prev, email: e.target.value }))}
-                  className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                  className="w-full h-10 px-3 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   placeholder="jordan@company.com"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="member-role" className="block text-xs font-medium text-zinc-700">
+                  <label
+                    htmlFor="member-role"
+                    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                  >
                     Role
                   </label>
                   <select
                     id="member-role"
                     value={memberForm.role}
                     onChange={(e) => setMemberForm((prev) => ({ ...prev, role: e.target.value }))}
-                    className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 focus:outline-none focus:border-zinc-950"
+                    className="w-full h-10 px-3 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                   >
                     <option value="viewer">Viewer</option>
                     <option value="analyst">Analyst</option>
@@ -329,7 +349,7 @@ export default function Users() {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="member-password"
-                    className="block text-xs font-medium text-zinc-700"
+                    className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
                   >
                     Initial password
                   </label>
@@ -343,7 +363,7 @@ export default function Users() {
                     onChange={(e) =>
                       setMemberForm((prev) => ({ ...prev, password: e.target.value }))
                     }
-                    className="w-full h-10 px-3 text-sm bg-white border border-zinc-300 rounded-md text-zinc-950 placeholder:text-zinc-400 focus:outline-none focus:border-zinc-950"
+                    className="w-full h-10 px-3 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-md text-zinc-950 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-400"
                     placeholder="Min 6 chars"
                   />
                 </div>
@@ -353,14 +373,14 @@ export default function Users() {
                 <button
                   type="button"
                   onClick={() => setIsAddOpen(false)}
-                  className="h-9 px-4 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 rounded-md hover:bg-zinc-50"
+                  className="h-9 px-4 text-xs font-medium text-zinc-700 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md hover:bg-zinc-50 dark:hover:bg-zinc-800"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="h-9 px-4 text-xs font-medium text-white bg-zinc-950 hover:bg-zinc-800 rounded-md disabled:opacity-50"
+                  className="h-9 px-4 text-xs font-medium text-white dark:text-zinc-950 bg-zinc-950 dark:bg-zinc-100 hover:bg-zinc-800 dark:hover:bg-white rounded-md disabled:opacity-50"
                 >
                   {creating ? 'Adding...' : 'Add member'}
                 </button>

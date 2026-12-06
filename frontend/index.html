@@ -10,7 +10,16 @@
       content="Manage cashflow, enforce monthly budgets, parse receipts with Gemini, and catch transaction outliers automatically with role-based access control."
     />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#fafafb" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('findash_theme');
+          var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- OpenGraph -->
     <meta property="og:type" content="website" />
