@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="FinDash — Financial Operations, RBAC &amp; Gemini AI Auditing">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#09090B" />
+      <stop offset="55%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#0B1324" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="50%" stop-color="#06B6D4" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="glow1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="glow2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="chartFill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0" />
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#FFFFFF" stroke-opacity="0.04" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <!-- Base container -->
+  <rect width="1200" height="280" rx="20" fill="url(#bg)" />
+  <rect width="1200" height="280" rx="20" fill="url(#grid)" />
+  <rect x="0.75" y="0.75" width="1198.5" height="278.5" rx="19.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.1" stroke-width="1.5" />
+
+  <!-- Subtle ambient glows -->
+  <circle cx="180" cy="40" r="210" fill="url(#glow1)" />
+  <circle cx="1040" cy="240" r="240" fill="url(#glow2)" />
+
+  <!-- Left brand mark -->
+  <g transform="translate(64, 68)">
+    <rect width="64" height="64" rx="16" fill="#18181B" stroke="url(#accent)" stroke-width="2" />
+    <rect x="15" y="34" width="8" height="16" rx="2.5" fill="#10B981" />
+    <rect x="28" y="24" width="8" height="26" rx="2.5" fill="#06B6D4" />
+    <rect x="41" y="14" width="8" height="36" rx="2.5" fill="#6366F1" />
+    <path d="M16 26 L29 18 L45 11" fill="none" stroke="#F8FAFC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+    <circle cx="45" cy="11" r="2.8" fill="#10B981" />
+  </g>
+
+  <!-- Title & subtitle -->
+  <text x="150" y="102" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="44" font-weight="800" fill="#F8FAFC" letter-spacing="-1">FinDash</text>
+  <rect x="334" y="74" width="58" height="26" rx="13" fill="#10B981" fill-opacity="0.16" stroke="#10B981" stroke-opacity="0.45" stroke-width="1" />
+  <text x="363" y="91" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="700" fill="#34D399">v2.0</text>
+
+  <text x="150" y="134" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#A1A1AA">
+    Enterprise Financial Operations · RBAC Ledger · Automated Gemini Auditing
+  </text>
+
+  <!-- Feature pills -->
+  <g transform="translate(64, 174)" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">
+    <rect x="0" y="0" width="150" height="32" rx="8" fill="#18181B" stroke="#27272A" />
+    <circle cx="16" cy="16" r="4" fill="#10B981" />
+    <text x="29" y="20" fill="#E4E4E7">RBAC Access Control</text>
+
+    <rect x="162" y="0" width="174" height="32" rx="8" fill="#18181B" stroke="#27272A" />
+    <circle cx="178" cy="16" r="4" fill="#06B6D4" />
+    <text x="191" y="20" fill="#E4E4E7">AI Anomaly Detection</text>
+
+    <rect x="348" y="0" width="154" height="32" rx="8" fill="#18181B" stroke="#27272A" />
+    <circle cx="364" cy="16" r="4" fill="#6366F1" />
+    <text x="377" y="20" fill="#E4E4E7">Budgets &amp; Analytics</text>
+
+    <rect x="514" y="0" width="164" height="32" rx="8" fill="#18181B" stroke="#27272A" />
+    <circle cx="530" cy="16" r="4" fill="#F59E0B" />
+    <text x="543" y="20" fill="#E4E4E7">Immutable Audit Log</text>
+  </g>
+
+  <!-- Right mini dashboard preview card -->
+  <g transform="translate(808, 46)">
+    <rect width="332" height="188" rx="14" fill="#111114" stroke="#27272A" stroke-width="1.2" />
+    <!-- Top bar -->
+    <circle cx="18" cy="18" r="4" fill="#3F3F46" />
+    <circle cx="32" cy="18" r="4" fill="#3F3F46" />
+    <circle cx="46" cy="18" r="4" fill="#3F3F46" />
+    <rect x="218" y="10" width="98" height="18" rx="9" fill="#10B981" fill-opacity="0.16" />
+    <text x="267" y="22.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="600" fill="#34D399">AUDIT: ACTIVE</text>
+
+    <!-- Metric row -->
+    <text x="20" y="54" font-family="system-ui, sans-serif" font-size="11" fill="#71717A">NET CASHFLOW</text>
+    <text x="20" y="76" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="700" fill="#F8FAFC">$142,890</text>
+    <text x="148" y="75" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12" font-weight="600" fill="#34D399">+18.4%</text>
+
+    <!-- Sparkline area chart -->
+    <path d="M20 156 L20 132 L64 124 L108 134 L152 108 L196 114 L240 92 L284 98 L312 78 L312 156 Z" fill="url(#chartFill)" />
+    <path d="M20 132 L64 124 L108 134 L152 108 L196 114 L240 92 L284 98 L312 78" fill="none" stroke="url(#accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Highlighted outlier point -->
+    <circle cx="240" cy="92" r="5" fill="#F59E0B" stroke="#111114" stroke-width="2" />
+    <rect x="194" y="158" width="122" height="20" rx="6" fill="#F59E0B" fill-opacity="0.15" stroke="#F59E0B" stroke-opacity="0.4" />
+    <text x="255" y="171.5" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" font-weight="600" fill="#FBBF24">1 Outlier Flagged</text>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 {
   "name": "findash",
   "version": "1.0.0",
-  "description": "Finance dashboard backend with RBAC and analytics",
+  "description": "Full-stack financial operations platform with RBAC, budgets, audit trails, and Gemini-powered anomaly detection",
   "main": "src/server.js",
   "workspaces": [
     "frontend"
